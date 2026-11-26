@@ -1,0 +1,641 @@
+import { AlertTriangle, CheckCircle2, Lock, Plus, ShieldCheck } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { useWorkspace } from '../context/WorkspaceContext';
+import type { DataOrigin, ExperimentProtocol, LabMeasurement } from '../shared/types';
+
+export function ExperimentsPage() {
+  const {
+    can,
+    apiFetch,
+    actorName,
+    activeRoles,
+    materials,
+    experiments,
+    setExperiments,
+    simulations,
+    appendAuditLog,
+  } = useWorkspace();
+
+  const canCreate = can('experiment:create');
+  const canApprove = can('experiment:approve');
+  const canRecord = can('measurement:record');
+  const canViewConfidential = can('confidential:view');
+
+  const visibleExperiments = useMemo(
+    () => experiments.filter((e) => !e.isConfidential || canViewConfidential),
+    [experiments, canViewConfidential]
+  );
+
+  const [selectedExpId, setSelectedExpId] = useState<string>(visibleExperiments[0]?.id || '');
+  const selectedExp =
+    visibleExperiments.find((e) => e.id === selectedExpId) || visibleExperiments[0] || null;
+
+  const [showCreate, setShowCreate] = useState(false);
+  const [title, setTitle] = useState('');
+  const [hypothesis, setHypothesis] = useState('');
+  const [objective, setObjective] = useState('');
+  const [materialId, setMaterialId] = useState(materials[0].id);
+  const [attachedSimId, setAttachedSimId] = useState('');
+  const [isConfidential, setIsConfidential] = useState(false);
+
+  // Lab measurement form state
+  const [sampleCode, setSampleCode] = useState('LAB-01A');
+  const [measOrigin, setMeasOrigin] = useState<DataOrigin>('MEASURED_LAB');
+  const [tempC, setTempC] = useState('35');
+  const [rhPct, setRhPct] = useState('50');
+  const [mInit, setMInit] = useState('45.0');
+  const [mRec, setMRec] = useState('42.1');
+  const [mRes, setMRes] = useState('2.4');
+  const [simPredRes, setSimPredRes] = useState('');
+  const [instrument, setInstrument] = useState('Analytical Balance ±0.1 mg');
+  const [anomalyFlag, setAnomalyFlag] = useState(false);
+  const [anomalyNotes, setAnomalyNotes] = useState('');
+  const [contraText, setContraText] = useState('');
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const authorizeBackendAction = async (
+    actionType: 'CREATE' | 'EDIT_PROTOCOL' | 'APPROVE' | 'RECORD_MEASUREMENT',
+    experiment?: ExperimentProtocol
+  ) => {
+    const res = await apiFetch<{ authorized: boolean; auditEntry: any }>(
+      '/api/experiments/authorize-action',
+      {
+        method: 'POST',
+        body: JSON.stringify({ actionType, experiment }),
+      }
+    );
+    if (res.auditEntry) appendAuditLog(res.auditEntry);
+  };
+
+  const handleCreateProtocol = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setActionError(null);
+    try {
+      const next: ExperimentProtocol = {
+        id: `exp-${Date.now().toString(36)}`,
+        title: title.trim(),
+        hypothesis: hypothesis.trim(),
+        objective: objective.trim() || 'Empirical validation of modeled kinetic parameters.',
+        materialId,
+        epistemicCategory: 'EXPERIMENTAL_HYPOTHESIS',
+        dataOrigin: 'MEASURED_LAB',
+        independentVariables: ['Temperature (°C)', 'Time (min)'],
+        dependentVariables: ['Recovered mass (g)', 'Residual mass (g)'],
+        controlConditions: 'Baseline conditioned sample at 23 °C / 50% RH.',
+        procedureSteps: ['Condition sample', 'Execute protocol', 'Record analytical balance mass'],
+        measurementInstruments: ['Analytical Balance ±0.1 mg', 'FTIR-ATR'],
+        expectedOutcomes: 'Mass balance closure within 1.5%.',
+        failureCriteria: 'Unaccounted mass > 2.0% or persistent insoluble film.',
+        safetyConsiderations: 'Standard PPE and containment hood.',
+        attachedSimulationId: attachedSimId || undefined,
+        status: 'PENDING_REVIEW',
+        isConfidential,
+        createdBy: `${actorName} (${activeRoles[0]})`,
+        updatedAt: new Date().toISOString(),
+        measurements: [],
+      };
+      await authorizeBackendAction('CREATE', next);
+      setExperiments((prev) => [next, ...prev]);
+      setSelectedExpId(next.id);
+      setShowCreate(false);
+      setTitle('');
+      setHypothesis('');
+      setObjective('');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to create protocol.');
+    }
+  };
+
+  const handleSupervisorDecision = async (decision: 'APPROVED' | 'REJECTED') => {
+    if (!selectedExp) return;
+    setActionError(null);
+    try {
+      await authorizeBackendAction('APPROVE', selectedExp);
+      setExperiments((prev) =>
+        prev.map((e) =>
+          e.id === selectedExp.id
+            ? {
+                ...e,
+                status: decision,
+                approvedBy: `${actorName} (${activeRoles[0]})`,
+                updatedAt: new Date().toISOString(),
+              }
+            : e
+        )
+      );
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Authorization denied.');
+    }
+  };
+
+  const handleRecordMeasurement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedExp) return;
+    setActionError(null);
+    try {
+      await authorizeBackendAction('RECORD_MEASUREMENT', selectedExp);
+      const meas: LabMeasurement = {
+        id: `meas-${Date.now().toString(36)}`,
+        recordedAt: new Date().toISOString(),
+        recordedBy: `${actorName} (${activeRoles[0]})`,
+        sampleCode: sampleCode.trim(),
+        dataOrigin: measOrigin,
+        ambientTempC: Number(tempC),
+        relativeHumidityPct: Number(rhPct),
+        initialMassG: Number(mInit),
+        recoveredMassG: Number(mRec),
+        measuredResidualMassG: Number(mRes),
+        simulatedPredictedResidualG: simPredRes ? Number(simPredRes) : undefined,
+        instrumentUsed: instrument.trim(),
+        anomalyFlagged: anomalyFlag,
+        anomalyNotes: anomalyNotes.trim(),
+      };
+      setExperiments((prev) =>
+        prev.map((exp) =>
+          exp.id === selectedExp.id
+            ? {
+                ...exp,
+                updatedAt: new Date().toISOString(),
+                measurements: [meas, ...exp.measurements],
+              }
+            : exp
+        )
+      );
+      setAnomalyNotes('');
+      setAnomalyFlag(false);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to record measurement.');
+    }
+  };
+
+  const handleSaveContradiction = async () => {
+    if (!selectedExp || !contraText.trim()) return;
+    setActionError(null);
+    try {
+      await authorizeBackendAction('EDIT_PROTOCOL', selectedExp);
+      setExperiments((prev) =>
+        prev.map((exp) =>
+          exp.id === selectedExp.id
+            ? {
+                ...exp,
+                contradictoryEvidence: contraText.trim(),
+                updatedAt: new Date().toISOString(),
+              }
+            : exp
+        )
+      );
+      setContraText('');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to attach contradictory evidence.');
+    }
+  };
+
+  // Paired Experimental vs Simulated metrics (only when paired predictions exist)
+  const pairedStats = useMemo(() => {
+    if (!selectedExp) return null;
+    const paired = selectedExp.measurements.filter(
+      (m) => typeof m.simulatedPredictedResidualG === 'number'
+    );
+    if (paired.length === 0) return null;
+    const absErrs = paired.map((m) =>
+      Math.abs(m.measuredResidualMassG - (m.simulatedPredictedResidualG as number))
+    );
+    const sqErrs = paired.map((m) =>
+      Math.pow(m.measuredResidualMassG - (m.simulatedPredictedResidualG as number), 2)
+    );
+    const mae = absErrs.reduce((a, b) => a + b, 0) / paired.length;
+    const rmse = Math.sqrt(sqErrs.reduce((a, b) => a + b, 0) / paired.length);
+    return {
+      count: paired.length,
+      mae: Math.round(mae * 1000) / 1000,
+      rmse: Math.round(rmse * 1000) / 1000,
+      chartData: paired.map((m) => ({
+        sample: m.sampleCode,
+        measuredG: m.measuredResidualMassG,
+        simulatedG: m.simulatedPredictedResidualG,
+      })),
+    };
+  }, [selectedExp]);
+
+  return (
+    <div className="mx-auto max-w-[1440px] space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-[#172033]">
+            Experiments, Hypothesis Manager & Lab Comparison
+          </h1>
+          <p className="mt-1 text-sm text-[#64748B]">
+            Design falsifiable protocols, attach simulation predictions, log gravimetric measurements,
+            and compare experimental vs. simulated residuals.
+          </p>
+        </div>
+
+        {canCreate ? (
+          <button
+            type="button"
+            onClick={() => setShowCreate((v) => !v)}
+            className="flex items-center gap-1.5 rounded bg-[#0891B2] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E7490] whitespace-nowrap shrink-0"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            New Hypothesis & Protocol
+          </button>
+        ) : (
+          <div className="flex items-center gap-1.5 rounded border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-[#D97706]">
+            <Lock className="h-3.5 w-3.5" /> Protocol creation restricted
+          </div>
+        )}
+      </div>
+
+      {actionError && (
+        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-[#DC2626]">
+          {actionError}
+        </div>
+      )}
+
+      {showCreate && canCreate && (
+        <form
+          onSubmit={handleCreateProtocol}
+          className="space-y-3 rounded-lg border border-cyan-200 bg-white p-5 text-xs"
+        >
+          <div className="font-display text-sm font-bold text-[#172033]">
+            Author Falsifiable Research Protocol
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            <input
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Protocol Title"
+              className="rounded border border-[#E2E8F0] px-3 py-2"
+            />
+            <select
+              value={materialId}
+              onChange={(e) => setMaterialId(e.target.value)}
+              className="rounded border border-[#E2E8F0] bg-white px-3 py-2"
+            >
+              {materials.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <textarea
+            required
+            rows={2}
+            value={hypothesis}
+            onChange={(e) => setHypothesis(e.target.value)}
+            placeholder="Testable scientific hypothesis (with quantitative failure threshold)..."
+            className="w-full rounded border border-[#E2E8F0] p-2.5"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-4">
+              <select
+                value={attachedSimId}
+                onChange={(e) => setAttachedSimId(e.target.value)}
+                className="rounded border border-[#E2E8F0] bg-white px-2.5 py-1.5"
+              >
+                <option value="">Attach Simulation Run (optional)</option>
+                {simulations.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.id} ({s.materialName})
+                  </option>
+                ))}
+              </select>
+              <label className="flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={isConfidential}
+                  onChange={(e) => setIsConfidential(e.target.checked)}
+                  className="accent-[#0891B2]"
+                />
+                Confidential Pre-Publication Draft
+              </label>
+            </div>
+            <button
+              type="submit"
+              className="rounded bg-[#0891B2] px-4 py-2 font-semibold text-white hover:bg-[#0E7490]"
+            >
+              Submit for Review
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="grid gap-6 xl:grid-cols-12">
+        {/* Left List */}
+        <div className="space-y-2.5 xl:col-span-4">
+          {visibleExperiments.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-[#E2E8F0] bg-white p-6 text-center text-xs text-[#64748B]">
+              No visible protocols in this workspace.
+            </div>
+          ) : (
+            visibleExperiments.map((exp) => (
+              <button
+                key={exp.id}
+                type="button"
+                onClick={() => setSelectedExpId(exp.id)}
+                className={`w-full rounded-lg border p-4 text-left text-xs transition-colors ${
+                  selectedExp?.id === exp.id
+                    ? 'border-[#0891B2] bg-cyan-50/50'
+                    : 'border-[#E2E8F0] bg-white hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                  <span className="font-semibold text-[#0891B2]">{exp.status}</span>
+                  <span className="text-[#64748B]">{exp.dataOrigin}</span>
+                </div>
+                <div className="mt-1 font-display text-sm font-bold text-[#172033]">
+                  {exp.title}
+                </div>
+                <div className="mt-1 line-clamp-2 text-[#64748B]">{exp.hypothesis}</div>
+                <div className="mt-2 font-mono text-[10px] text-[#64748B]">
+                  {exp.measurements.length} measurement(s) · {exp.createdBy}
+                </div>
+              </button>
+            ))
+          )}
+        </div>
+
+        {/* Right Inspector */}
+        {selectedExp && (
+          <div className="space-y-5 xl:col-span-8">
+            <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 text-xs">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-3">
+                <div>
+                  <div className="font-mono text-[11px] font-semibold text-[#0891B2]">
+                    {selectedExp.id} · {selectedExp.status} · {selectedExp.dataOrigin}
+                  </div>
+                  <h2 className="mt-1 font-display text-lg font-bold text-[#172033]">
+                    {selectedExp.title}
+                  </h2>
+                </div>
+
+                {canApprove && selectedExp.status !== 'APPROVED' && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleSupervisorDecision('APPROVED')}
+                      className="flex items-center gap-1 rounded bg-[#059669] px-3 py-1.5 font-semibold text-white hover:bg-emerald-700"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                      Approve Protocol
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSupervisorDecision('REJECTED')}
+                      className="rounded border border-red-200 px-3 py-1.5 font-semibold text-[#DC2626] hover:bg-red-50"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-3 space-y-2">
+                <div>
+                  <strong className="text-[#172033]">Hypothesis:</strong>{' '}
+                  <span className="text-[#64748B]">{selectedExp.hypothesis}</span>
+                </div>
+                <div>
+                  <strong className="text-[#172033]">Failure Criteria:</strong>{' '}
+                  <span className="text-[#D97706]">{selectedExp.failureCriteria}</span>
+                </div>
+                {selectedExp.attachedSimulationId && (
+                  <div>
+                    <strong className="text-[#172033]">Attached Simulation:</strong>{' '}
+                    <span className="font-mono text-[#0891B2]">
+                      {selectedExp.attachedSimulationId}
+                    </span>
+                  </div>
+                )}
+                {selectedExp.contradictoryEvidence && (
+                  <div className="rounded border border-red-200 bg-red-50 p-2.5 text-[#DC2626]">
+                    <strong>Contradictory Evidence Logged:</strong>{' '}
+                    {selectedExp.contradictoryEvidence}
+                  </div>
+                )}
+              </div>
+
+              {/* Record Contradictory Evidence */}
+              {can('experiment:edit_protocol') && (
+                <div className="mt-4 flex items-center gap-2 border-t border-[#E2E8F0] pt-3">
+                  <input
+                    value={contraText}
+                    onChange={(e) => setContraText(e.target.value)}
+                    placeholder="Document contradictory evidence or disconfirming observation..."
+                    className="min-w-0 flex-1 rounded border border-[#E2E8F0] px-2.5 py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSaveContradiction}
+                    className="rounded border border-[#E2E8F0] px-3 py-1.5 font-semibold text-[#172033] hover:border-[#0891B2] whitespace-nowrap shrink-0"
+                  >
+                    Log Contradiction
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Experimental vs Simulated Comparison Chart */}
+            {pairedStats && (
+              <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-display text-base font-bold text-[#172033]">
+                      Experimental vs. Simulated Residual Comparison
+                    </h3>
+                    <p className="text-xs text-[#64748B]">
+                      Paired comparison across {pairedStats.count} recorded sample(s) with
+                      simulation prediction.
+                    </p>
+                  </div>
+                  <div className="font-mono text-xs tabular-nums">
+                    MAE: <strong className="text-[#0891B2]">{pairedStats.mae} g</strong> · RMSE:{' '}
+                    <strong className="text-[#2563EB]">{pairedStats.rmse} g</strong>
+                  </div>
+                </div>
+                <div className="mt-3 h-52 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={pairedStats.chartData}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <XAxis dataKey="sample" tick={{ fill: '#64748B', fontSize: 11 }} />
+                      <YAxis unit=" g" tick={{ fill: '#64748B', fontSize: 11 }} />
+                      <Tooltip />
+                      <Legend wrapperStyle={{ fontSize: '11px' }} />
+                      <Bar dataKey="measuredG" name="Measured Residual (g)" fill="#0891B2" />
+                      <Bar dataKey="simulatedG" name="Simulated Residual (g)" fill="#94A3B8" />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            )}
+
+            {/* Record Measurement Form */}
+            {canRecord && (
+              <form
+                onSubmit={handleRecordMeasurement}
+                className="space-y-3 rounded-lg border border-[#E2E8F0] bg-white p-5 text-xs"
+              >
+                <div className="font-display text-sm font-bold text-[#172033] uppercase">
+                  Log Laboratory Measurement
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-4">
+                  <input
+                    required
+                    value={sampleCode}
+                    onChange={(e) => setSampleCode(e.target.value)}
+                    placeholder="Sample code"
+                    className="rounded border border-[#E2E8F0] px-2.5 py-1.5 font-mono"
+                  />
+                  <select
+                    value={measOrigin}
+                    onChange={(e) => setMeasOrigin(e.target.value as DataOrigin)}
+                    className="rounded border border-[#E2E8F0] bg-white px-2.5 py-1.5"
+                  >
+                    <option value="MEASURED_LAB">MEASURED LAB</option>
+                    <option value="SYNTHETIC_DEMO">SYNTHETIC DEMO</option>
+                  </select>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={tempC}
+                    onChange={(e) => setTempC(e.target.value)}
+                    placeholder="Temp °C"
+                    className="rounded border border-[#E2E8F0] px-2.5 py-1.5 font-mono"
+                  />
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={rhPct}
+                    onChange={(e) => setRhPct(e.target.value)}
+                    placeholder="% RH"
+                    className="rounded border border-[#E2E8F0] px-2.5 py-1.5 font-mono"
+                  />
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-4">
+                  <input
+                    type="number"
+                    step="0.01"
+                    required
+                    value={mInit}
+                    onChange={(e) => setMInit(e.target.value)}
+                    placeholder="Initial (g)"
+                    className="rounded border border-[#E2E8F0] px-2.5 py-1.5 font-mono"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    required
+                    value={mRec}
+                    onChange={(e) => setMRec(e.target.value)}
+                    placeholder="Recovered (g)"
+                    className="rounded border border-[#E2E8F0] px-2.5 py-1.5 font-mono"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    required
+                    value={mRes}
+                    onChange={(e) => setMRes(e.target.value)}
+                    placeholder="Measured Residual (g)"
+                    className="rounded border border-[#E2E8F0] px-2.5 py-1.5 font-mono"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={simPredRes}
+                    onChange={(e) => setSimPredRes(e.target.value)}
+                    placeholder="Sim. Predicted (g, opt)"
+                    className="rounded border border-[#E2E8F0] px-2.5 py-1.5 font-mono"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <input
+                    value={instrument}
+                    onChange={(e) => setInstrument(e.target.value)}
+                    placeholder="Instrument"
+                    className="min-w-[200px] flex-1 rounded border border-[#E2E8F0] px-2.5 py-1.5"
+                  />
+                  <label className="flex items-center gap-1.5 font-medium text-[#D97706]">
+                    <input
+                      type="checkbox"
+                      checked={anomalyFlag}
+                      onChange={(e) => setAnomalyFlag(e.target.checked)}
+                      className="accent-[#DC2626]"
+                    />
+                    Flag Anomaly
+                  </label>
+                  <button
+                    type="submit"
+                    className="rounded bg-[#0891B2] px-4 py-1.5 font-semibold text-white hover:bg-[#0E7490]"
+                  >
+                    Record Sample
+                  </button>
+                </div>
+                {anomalyFlag && (
+                  <input
+                    value={anomalyNotes}
+                    onChange={(e) => setAnomalyNotes(e.target.value)}
+                    placeholder="Describe observed experimental anomaly..."
+                    className="w-full rounded border border-amber-300 bg-amber-50 px-2.5 py-1.5"
+                  />
+                )}
+              </form>
+            )}
+
+            {/* Recorded Measurements List */}
+            <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 text-xs">
+              <h3 className="font-display text-sm font-bold text-[#172033] uppercase">
+                Recorded Measurements ({selectedExp.measurements.length})
+              </h3>
+              <div className="mt-3 divide-y divide-[#E2E8F0]">
+                {selectedExp.measurements.length === 0 ? (
+                  <div className="py-4 text-[#64748B]">No measurements logged yet.</div>
+                ) : (
+                  selectedExp.measurements.map((m) => (
+                    <div key={m.id} className="py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 font-mono font-semibold text-[#172033]">
+                          {m.anomalyFlagged ? (
+                            <AlertTriangle className="h-3.5 w-3.5 text-[#D97706]" />
+                          ) : (
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[#059669]" />
+                          )}
+                          <span>{m.sampleCode}</span>
+                          <span className="text-[10px] font-normal text-[#64748B]">
+                            ({m.dataOrigin})
+                          </span>
+                        </div>
+                        <div className="font-mono text-[11px] text-[#64748B] tabular-nums">
+                          m₀ {m.initialMassG} g · Rec {m.recoveredMassG} g · Res{' '}
+                          {m.measuredResidualMassG} g
+                          {typeof m.simulatedPredictedResidualG === 'number'
+                            ? ` (Sim ${m.simulatedPredictedResidualG} g)`
+                            : ''}
+                        </div>
+                      </div>
+                      {m.anomalyNotes && (
+                        <div className="mt-1 text-[11px] text-[#64748B]">{m.anomalyNotes}</div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

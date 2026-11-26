@@ -1,0 +1,1166 @@
+# MASTER PROMPT — PACKAGE-ZERO: COMPLETE PLATFORM IMPROVEMENT, SCIENTIFIC VALIDATION & UI/UX REDESIGN
+
+## YOUR ROLE
+
+Act as a principal full-stack engineer, scientific software architect, computational materials researcher, product designer, and QA engineer.
+
+You are working on **PACKAGE-ZERO**, an advanced computational research platform investigating transient packaging systems.
+
+Your responsibility is to inspect, improve, debug, validate, and extend the existing application into a technically credible, polished, fully functional scientific research platform.
+
+This is not a request to create another dashboard template.
+
+The application must combine:
+- Computational materials science
+- Packaging engineering
+- Lifecycle simulation
+- Material degradation and transformation
+- Mechanical and thermal protection analysis
+- Mass and energy accounting
+- Residual verification
+- Experimental research management
+- Scientific reporting
+
+The final product should feel like a professional research tool developed by a serious scientific engineering team.
+
+---
+
+# 1. CRITICAL INSTRUCTIONS
+
+Before changing anything:
+
+1. Inspect the complete existing repository.
+2. Understand the current application architecture.
+3. Identify all existing modules, components, routes, API endpoints, scientific engines, data structures, and dependencies.
+4. Identify which features are genuinely functional, partially implemented, mocked, or completely missing.
+5. Inspect the existing code before replacing it.
+6. Preserve working functionality.
+7. Fix the existing implementation instead of unnecessarily rebuilding it.
+8. Identify architectural problems before making changes.
+9. Create a prioritized implementation plan.
+10. Execute the improvements systematically.
+
+**Do not:**
+- Replace functional code with placeholder implementations.
+- Create fake simulation results.
+- Invent scientific references.
+- Display fabricated experimental measurements as real.
+- Use random values to make simulations appear realistic.
+- Create buttons that do nothing.
+- Implement frontend-only security.
+- Hide scientific limitations behind attractive visualizations.
+- Add unnecessary animations or decorative elements.
+- Remove existing modules without a strong technical reason.
+
+If a feature cannot be scientifically or technically implemented, explain the limitation and provide a transparent approximation or a clearly labelled future capability.
+
+Do not stop after producing an audit. Implement the improvements.
+
+---
+
+# 2. PRESERVE THE EXISTING TECHNOLOGY ARCHITECTURE
+
+The following architectural decisions are locked.
+
+Do not replace them without identifying a critical technical reason and explaining it first.
+
+### Frontend
+- React 19
+- Vite
+- TypeScript
+- Tailwind CSS
+- Three.js
+- React Three Fiber if appropriate for the existing architecture
+
+### Backend
+- Node.js
+- Express
+- TypeScript
+- REST APIs
+- Port 3000
+
+### Scientific computation
+Implement deterministic scientific computation using TypeScript.
+
+The five primary computational engines must remain:
+
+1. Formation Engine
+2. Protection Engine
+3. Material Intelligence Engine
+4. Zeroing Engine
+5. Verification Engine
+
+### Persistence
+- Browser localStorage for the initial single-browser prototype.
+- Versioned, validated storage schemas.
+- Explicit import/export and backup/restore.
+- Backend-controlled API operations.
+- No external database in the initial prototype.
+
+Do not pretend localStorage is a secure, multi-user, distributed database.
+
+### AI research assistant
+The assistant must remain deterministic and rule/model-driven.
+
+No external LLM calls.
+
+It should reason using:
+- Simulation results
+- Scientific model parameters
+- Mass-balance calculations
+- Uncertainty estimates
+- Material properties
+- Verification records
+- Scientific constraints
+- Evidence provenance
+
+---
+
+# 3. COMPLETE SCIENTIFIC AUDIT AND CORRECTION
+
+This is the highest-priority task.
+
+Review every scientific equation, parameter, material property, assumption, and output.
+
+## 3.1 Formation Engine
+
+Implement and validate:
+
+- Package geometry calculations.
+- Component-level volume calculations.
+- Material mass calculations.
+- Shell thickness calculations.
+- Surface-area calculations.
+- Infill volume calculations.
+- Formation energy estimates.
+- Component-level mass accounting.
+
+Every calculation must use explicit units.
+
+Use a consistent internal unit system, preferably SI.
+
+Display user-friendly units where appropriate.
+
+Prevent:
+- Negative dimensions.
+- Zero or invalid density.
+- Impossible material configurations.
+- Invalid geometry.
+- Inconsistent mass calculations.
+
+Show the calculation assumptions and intermediate results.
+
+## 3.2 Protection Engine
+
+Review and improve:
+
+- Impact analysis.
+- Compression analysis.
+- Thermal insulation.
+- Humidity exposure.
+- Vibration response.
+- Water exposure.
+- Cargo protection assessment.
+
+Use scientifically appropriate simplified models.
+
+For example:
+- Euler-Bernoulli beam theory where its assumptions apply.
+- Gibson-Ashby relationships for suitable cellular materials.
+- Appropriate heat-transfer approximations.
+- Explicit assumptions for impact-energy and deformation calculations.
+
+Do not label simplified approximations as finite element analysis.
+
+For every model, expose:
+- Equation.
+- Input parameters.
+- Output.
+- Units.
+- Assumptions.
+- Validity range.
+- Known limitations.
+
+Where a more advanced model is unavailable, label the result as an engineering estimate.
+
+Add model validation tests using analytically known or independently calculated cases.
+
+## 3.3 Material Intelligence Engine
+
+Review all material candidates and their properties.
+
+Potential candidates include:
+
+- Poly(phthalaldehyde) and related depolymerizable polymers.
+- Reversible Diels-Alder polymer networks.
+- PVA/cellulose-based composites.
+- Transient magnesium and silicon electronic systems.
+- Phase-change thermal buffers.
+- Other scientifically supported transient or recoverable materials.
+
+For each candidate, provide:
+
+- Material name.
+- Chemical/material category.
+- Density.
+- Young's modulus.
+- Yield strength, where applicable.
+- Glass transition temperature.
+- Thermal conductivity.
+- Moisture sensitivity.
+- Activation energy, if supported.
+- Degradation or transformation mechanism.
+- Relevant environmental triggers.
+- Recovery pathway.
+- Evidence maturity.
+- Scientific references.
+- Known limitations.
+
+IMPORTANT:
+
+Do not invent values to complete missing fields.
+
+Use null or clearly labelled unknown values where reliable data is unavailable.
+
+Distinguish:
+- Published experimental values.
+- Values derived from literature.
+- Engineering estimates.
+- Synthetic demonstration data.
+
+Add source metadata:
+- Publication title.
+- Authors.
+- Journal or publisher.
+- Publication year.
+- DOI or verified URL.
+- Relevant property supported by the source.
+
+Never create fake DOI numbers or citations.
+
+## 3.4 Zeroing Engine
+
+Improve the pathway analysis for:
+
+1. Reversible disassembly.
+2. Depolymerization.
+3. Chemical neutralization.
+4. Material recovery.
+5. Transient electronics deactivation.
+6. Secure information erasure.
+
+Use appropriate kinetic models.
+
+For first-order kinetics:
+
+m(t) = m₀ × exp(-kt)
+
+For temperature-dependent reaction rates, implement the Arrhenius relationship:
+
+k(T) = A × exp(-Ea / RT)
+
+Validate:
+- Units.
+- Temperature conversions.
+- Rate constants.
+- Activation energy.
+- Time integration.
+- Numerical stability.
+- Boundary conditions.
+
+Do not assume that disappearance of visible material means complete molecular degradation.
+
+Distinguish:
+- Physical disassembly.
+- Chemical transformation.
+- Depolymerization.
+- Dissolution.
+- Material recovery.
+- Environmental release.
+- Remaining solid residues.
+- Remaining dissolved substances.
+
+Include energy consumption, process duration, recovery efficiency, emissions/release estimates, and uncertainty where supported.
+
+## 3.5 Verification Engine
+
+Strengthen the verification engine significantly.
+
+The mass balance must follow:
+
+Initial Mass = Recovered Mass + Measured Residual Mass + Unaccounted Mass
+
+Calculate:
+
+Unaccounted Mass = Initial Mass - Recovered Mass - Measured Residual Mass
+
+Validate all measurements and units.
+
+Implement:
+- Limit of Detection (LOD).
+- Limit of Quantification (LOQ).
+- Measurement uncertainty.
+- Uncertainty propagation.
+- Confidence intervals.
+- Monte Carlo uncertainty analysis.
+- Mass-balance closure.
+- Residual concentration calculations.
+- Electronic trace checks.
+- Information erasure verification.
+
+Preserve the following verification statuses:
+
+1. VERIFIED_WITHIN_DETECTION_LIMITS
+2. NOT_VERIFIED
+3. INCONCLUSIVE
+4. FAILED_MASS_BALANCE
+5. INSUFFICIENT_EVIDENCE
+
+A result below the detection limit does not mean absolute zero.
+
+Use the exact interpretation:
+
+"Not detected above the specified analytical detection limit."
+
+Never display:
+
+"Zero residual material"
+
+unless the system can scientifically establish the exact claim, which should not be assumed.
+
+Show why a verification status was assigned.
+
+---
+
+# 4. IMPROVE THE MONTE CARLO SYSTEM
+
+The uncertainty engine must be reproducible.
+
+Implement:
+- Seeded pseudo-random number generation.
+- Configurable simulation count.
+- Input distribution definitions.
+- Parameter sensitivity.
+- Confidence intervals.
+- Percentile calculations.
+- Uncertainty propagation.
+
+Every simulation run must record:
+
+- Random seed.
+- Number of iterations.
+- Model version.
+- Input parameter snapshot.
+- Material dataset version.
+- Timestamp.
+- Units.
+- Output statistics.
+
+Identical inputs and identical seeds must produce identical outputs.
+
+Provide visualizations for:
+- Distribution of residual mass.
+- Recovery efficiency.
+- Degradation time.
+- Energy consumption.
+- Uncertainty intervals.
+
+Do not fabricate probability distributions when no evidence supports their selection. Clearly distinguish assumed distributions from experimentally derived ones.
+
+---
+
+# 5. FIX THE COMPLETE LIFECYCLE SIMULATOR
+
+Implement a reliable eight-stage state machine:
+
+UNFORMED → FORMATION → PROTECTION → ADAPTATION → DELIVERY → TERMINATION → RESIDUAL_ANALYSIS → VERIFIED_END_STATE
+
+Each stage must have:
+
+- Entry conditions.
+- Exit conditions.
+- Required parameters.
+- State validation.
+- Simulation output.
+- Error handling.
+- Timestamp.
+- Telemetry.
+
+Implement:
+
+- Start.
+- Pause.
+- Resume.
+- Reset.
+- Replay.
+- Step forward.
+- Step backward where logically valid.
+- Playback speed.
+- Timeline navigation.
+
+Prevent invalid stage transitions.
+
+The lifecycle simulator must use actual outputs from the scientific engines rather than displaying disconnected sample values.
+
+---
+
+# 6. ADD NEW HIGH-VALUE RESEARCH CAPABILITIES
+
+Extend PACKAGE-ZERO with features that improve its scientific depth.
+
+Prioritize the following.
+
+## 6.1 Scientific Model Registry
+
+Create a dedicated area to manage computational models.
+
+Every model must have:
+
+- Model name.
+- Model identifier.
+- Version.
+- Mathematical formulation.
+- Required parameters.
+- Input units.
+- Output units.
+- Assumptions.
+- Validity range.
+- Validation status.
+- References.
+- Known limitations.
+
+Users should be able to inspect which model generated a simulation result.
+
+## 6.2 Material Comparison Laboratory
+
+Allow users to compare multiple material candidates.
+
+Compare:
+- Mechanical properties.
+- Thermal properties.
+- Degradation kinetics.
+- Recovery pathways.
+- Process energy.
+- Residual risks.
+- Evidence maturity.
+- Uncertainty.
+
+Support side-by-side comparison and normalized charts.
+
+Do not create an arbitrary overall winner score.
+
+## 6.3 Sensitivity Analysis
+
+Identify which parameters have the greatest effect on:
+
+- Residual mass.
+- Protection performance.
+- Degradation time.
+- Energy consumption.
+- Recovery efficiency.
+
+Support parameter variation and sensitivity ranking.
+
+Explain why a parameter has a strong or weak influence.
+
+## 6.4 Environmental Boundary Analysis
+
+Allow researchers to define environmental conditions:
+
+- Temperature.
+- Relative humidity.
+- Water exposure.
+- Soil conditions.
+- pH where relevant.
+- Exposure duration.
+- Oxygen availability where relevant.
+
+Show how environmental assumptions affect degradation and residual estimates.
+
+Do not assume that one environment represents every disposal or natural condition.
+
+## 6.5 Research Hypothesis Manager
+
+Allow users to:
+
+- Create a research hypothesis.
+- Define measurable objectives.
+- Identify independent and dependent variables.
+- Define experimental controls.
+- Record expected outcomes.
+- Attach simulation runs.
+- Record contradictory evidence.
+- Submit for supervisor review.
+
+## 6.6 Experimental vs Simulated Results
+
+Clearly distinguish:
+
+- Simulated results.
+- Literature-derived results.
+- Synthetic demonstration results.
+- Actual laboratory measurements.
+
+Add comparison charts when both experimental and simulated data are available.
+
+Calculate error metrics only when the underlying data supports them.
+
+## 6.7 Reproducibility Workspace
+
+Allow researchers to export a complete reproducibility package containing:
+
+- Simulation inputs.
+- Model versions.
+- Parameter snapshots.
+- Random seeds.
+- Material provenance.
+- Outputs.
+- Uncertainty results.
+- Verification records.
+- Experiment protocol.
+- Audit history.
+
+Provide JSON and CSV exports, along with a human-readable PDF report.
+
+---
+
+# 7. REDESIGN THE ENTIRE UI/UX — LIGHT SCIENTIFIC WORKSPACE
+
+This is a major requirement.
+
+The current application uses a dark, heavy dashboard style.
+
+Redesign the complete application using a **light, modern, premium scientific research interface**.
+
+The result should feel like a combination of:
+- Professional scientific software.
+- Modern research laboratory workspace.
+- Premium engineering SaaS.
+- Technical data analysis platform.
+
+Do not make it look like a generic admin dashboard.
+
+## 7.1 New visual direction
+
+Use a light theme as the default.
+
+Suggested palette:
+
+Main background: #F7F9FC
+
+Primary surface: #FFFFFF
+
+Secondary surface: #F1F5F9
+
+Subtle border: #E2E8F0
+
+Primary text: #172033
+
+Secondary text: #64748B
+
+Muted text: #94A3B8
+
+Primary accent: #0891B2
+
+Secondary accent: #2563EB
+
+Success: #059669
+
+Warning: #D97706
+
+Error: #DC2626
+
+Use colors consistently.
+
+Avoid excessive saturated backgrounds.
+
+Use color to communicate meaning, not decoration.
+
+Maintain accessible contrast ratios.
+
+## 7.2 Typography
+
+Use:
+
+- Plus Jakarta Sans for headings.
+- Inter or IBM Plex Sans for body text.
+- JetBrains Mono for scientific values, units, equations, and identifiers.
+
+Use a clear type hierarchy.
+
+Avoid oversized headings.
+
+Scientific values should be readable without dominating the page.
+
+## 7.3 Layout
+
+Use a professional application shell.
+
+### Left sidebar
+
+Create a compact, collapsible sidebar with:
+
+- Overview
+- Package Designer
+- Material Intelligence
+- Lifecycle Simulator
+- Protection Analysis
+- Zeroing Protocol
+- Verification Lab
+- Experiments
+- Research Reports
+- Settings
+
+Use consistent Lucide icons.
+
+Clearly indicate the active module.
+
+### Top navigation
+
+Include:
+
+- Breadcrumbs.
+- Current project/workspace.
+- Global search.
+- Notifications where functional.
+- User role indicator.
+- User profile menu.
+
+Avoid excessive header height.
+
+### Main content
+
+Use:
+- Spacious layouts.
+- Clear section separation.
+- Consistent card dimensions.
+- Subtle borders.
+- Minimal shadows.
+- Responsive grid systems.
+- Proper whitespace.
+- Consistent alignment.
+
+Avoid:
+- Overloaded cards.
+- Dense tables without spacing.
+- Giant empty panels.
+- Unnecessary pill-shaped enclosures.
+- Thick colored borders.
+- Excessive rounded containers.
+- Excessive gradients.
+- Decorative graphs without analytical value.
+
+## 7.4 Dashboard redesign
+
+Create a useful research overview.
+
+Include:
+
+- Active research projects.
+- Recent simulation runs.
+- Material candidates.
+- Experiments awaiting review.
+- Verification status distribution.
+- Recent anomalies.
+- Model validation status.
+- Recent research activity.
+
+Add meaningful charts:
+- Lifecycle progress.
+- Mass-balance distribution.
+- Material comparison.
+- Simulation history.
+- Residual mass trends.
+
+Every chart must use real application data.
+
+Clearly label synthetic demo data.
+
+Do not create fabricated aggregate scores.
+
+## 7.5 Package Designer redesign
+
+Make the 3D workspace the visual centerpiece.
+
+Use:
+- Large central 3D viewport.
+- Compact left component tree.
+- Right-side properties panel.
+- Bottom timeline or inspection panel.
+
+Support:
+- Select component.
+- Hide/show component.
+- Exploded view.
+- Cross-section.
+- Reset camera.
+- Orthographic/perspective view.
+- Material assignment.
+- Dimension editing.
+- Shell thickness editing.
+- Infill adjustment.
+- Cargo configuration.
+
+Add visual overlays:
+- Stress.
+- Thermal distribution.
+- Moisture exposure.
+
+IMPORTANT:
+
+If these overlays are illustrative rather than physically solved fields, label them accordingly.
+
+Use a restrained, light laboratory background rather than a dark cinematic scene.
+
+## 7.6 Material Intelligence redesign
+
+Use a clean scientific materials catalogue.
+
+Each material entry should show:
+
+- Name.
+- Material family.
+- Main properties.
+- Evidence maturity.
+- Available degradation pathway.
+- Source provenance.
+
+Include:
+- Search.
+- Filters.
+- Sorting.
+- Comparison.
+- Detailed material view.
+
+Use tables and charts where they are more useful than cards.
+
+## 7.7 Simulator redesign
+
+Create a clean simulation control workspace.
+
+Include:
+- Configuration panel.
+- Lifecycle stage navigator.
+- Simulation controls.
+- Live calculated values.
+- Timeline.
+- Scientific output charts.
+- Uncertainty results.
+- Model assumptions.
+
+Do not make it resemble a gaming interface.
+
+## 7.8 Verification Lab redesign
+
+Prioritize scientific clarity.
+
+Display:
+
+- Initial mass.
+- Recovered mass.
+- Measured residual.
+- Unaccounted mass.
+- Mass-balance closure.
+- LOD.
+- LOQ.
+- Uncertainty interval.
+- Verification status.
+
+Include a clear mass-flow visualization.
+
+Show the mathematical calculation behind the result.
+
+Make inconclusive results visually distinct from successful verification.
+
+## 7.9 Interaction and accessibility
+
+Implement:
+
+- Responsive desktop, tablet, and mobile layouts.
+- Keyboard navigation.
+- Visible focus states.
+- Accessible labels.
+- Reduced-motion support.
+- Consistent loading states.
+- Empty states.
+- Error states.
+- Confirmation dialogs for destructive actions.
+- Helpful validation messages.
+
+Use restrained transitions, approximately 150–200 ms.
+
+Do not use animated pulsing dots or decorative motion.
+
+The application should remain usable without animations.
+
+---
+
+# 8. FIX RESPONSIVENESS AND LAYOUT BUGS
+
+The existing recording showed some content clipping at the right edge.
+
+Inspect every page.
+
+Fix:
+
+- Horizontal overflow.
+- Incorrect fixed widths.
+- Broken grid layouts.
+- Sidebar overlap.
+- Table overflow.
+- Modal clipping.
+- 3D viewport sizing.
+- Chart resizing.
+- Incorrect mobile navigation.
+- Excessive nested scrolling.
+
+Use appropriate responsive breakpoints.
+
+Test at:
+
+- 1440 × 900.
+- 1280 × 800.
+- 1024 × 768.
+- 768 × 1024.
+- 390 × 844.
+
+No page should have accidental horizontal scrolling.
+
+---
+
+# 9. SECURITY AND RBAC
+
+There are six personas:
+
+1. RESEARCHER
+2. ENGINEER
+3. LAB_OPERATOR
+4. SUPERVISOR
+5. INDUSTRIAL_ANALYST
+6. ADMIN
+
+Enforce permissions on the Express backend.
+
+Never trust a role sent through a browser-controlled header or localStorage value.
+
+Use authenticated server-controlled sessions or properly verified signed tokens.
+
+For a single-browser demonstration without real identity infrastructure, explicitly label authentication and role selection as simulated.
+
+Create a centralized permission system.
+
+Example:
+
+| Operation | Researcher | Engineer | Lab Operator | Supervisor | Industrial Analyst | Admin |
+|---|---|---|---|---|---|---|
+| View simulations | Yes | Yes | Limited | Yes | Yes | Yes |
+| Create simulations | Yes | Yes | No | Yes | Limited | Yes |
+| Modify approved design | Yes | Yes | No | Review | No | Yes |
+| Record measurements | Yes | Limited | Yes | Yes | No | Yes |
+| Approve experiments | No | No | No | Yes | No | Yes |
+| View cost analysis | Limited | Yes | No | Yes | Yes | Yes |
+| Manage roles | No | No | No | No | No | Yes |
+
+Treat this matrix as a proposed policy to implement and document, not a substitute for testing every endpoint.
+
+Add:
+- API authorization middleware.
+- Permission tests.
+- Input validation.
+- Schema validation.
+- Safe error handling.
+- Audit events for mutations.
+
+Remember: localStorage is editable by the user. Never describe browser-stored audit entries as immutable or tamper-proof.
+
+For stronger prototype audit integrity, append audit events on the backend and clearly document the remaining limitations.
+
+---
+
+# 10. RESEARCH ASSISTANT IMPROVEMENT
+
+Improve the deterministic research assistant.
+
+It must answer questions using actual platform data.
+
+It should be capable of:
+
+- Explaining simulation outcomes.
+- Identifying mass-balance violations.
+- Identifying missing evidence.
+- Comparing material pathways.
+- Explaining uncertainty.
+- Identifying invalid parameters.
+- Highlighting unsupported scientific assumptions.
+- Suggesting the next experiment.
+- Explaining why verification failed.
+
+Example:
+
+User: Why did this verification fail?
+
+Assistant:
+"The initial mass was 120 g. The recovered mass was 112.4 g, and the measured residual was 5.8 g. This leaves 1.8 g unaccounted for. The mass-balance discrepancy exceeds the configured acceptance threshold. The result cannot be considered verified."
+
+The assistant must not invent scientific conclusions.
+
+Every response should identify its supporting calculation or record.
+
+If the information is unavailable, say so.
+
+---
+
+# 11. REPORTING AND EXPORTS
+
+Generate professional research reports.
+
+Include:
+
+1. Research objective.
+2. Package configuration.
+3. Material candidates.
+4. Scientific assumptions.
+5. Mathematical models.
+6. Simulation parameters.
+7. Lifecycle outputs.
+8. Protection results.
+9. Zeroing pathway analysis.
+10. Residual verification.
+11. Uncertainty analysis.
+12. Limitations.
+13. Scientific references.
+14. Conclusions.
+
+Support:
+- PDF.
+- CSV.
+- JSON.
+
+Reports must distinguish simulation outputs from laboratory evidence.
+
+Use proper units, equations, tables, and charts.
+
+Do not generate unsupported conclusions automatically.
+
+---
+
+# 12. TESTING REQUIREMENTS
+
+Testing is mandatory.
+
+Use appropriate unit, integration, and end-to-end tests.
+
+## Scientific tests
+
+Test:
+- Geometry calculations.
+- Mass calculations.
+- Kinetic equations.
+- Arrhenius calculations.
+- Thermal calculations.
+- Protection approximations.
+- Monte Carlo reproducibility.
+- Mass conservation.
+- Uncertainty propagation.
+- LOD/LOQ logic.
+- Verification status assignment.
+
+Include edge cases and invalid inputs.
+
+## Backend tests
+
+Test:
+- API validation.
+- Authentication.
+- RBAC.
+- Unauthorized requests.
+- Invalid payloads.
+- Error handling.
+- Audit logging.
+
+## Frontend tests
+
+Test:
+- Navigation.
+- Forms.
+- Configuration changes.
+- Simulation controls.
+- Data persistence.
+- Material selection.
+- Verification workflows.
+- Report generation.
+
+## End-to-end tests
+
+Demonstrate a complete workflow:
+
+1. Create a package configuration.
+2. Select a material.
+3. Configure geometry.
+4. Run protection analysis.
+5. Execute the lifecycle simulation.
+6. Select a termination pathway.
+7. Run residual analysis.
+8. Inspect uncertainty.
+9. Generate a verification record.
+10. Export a scientific report.
+
+The workflow must use connected data rather than unrelated seeded values.
+
+---
+
+# 13. DEMONSTRATION SCENARIO
+
+Create a clearly labelled demonstration workspace.
+
+Use a synthetic example package with:
+
+- 120 g initial mass.
+- 112.4 g recovered mass.
+- 5.8 g measured residual mass.
+- 1.8 g unaccounted mass.
+
+This example must be labelled as synthetic demonstration data.
+
+Use it to demonstrate:
+
+- Mass-balance calculations.
+- Residual analysis.
+- Verification failure.
+- Uncertainty reporting.
+- Research assistant explanation.
+- Report generation.
+
+Do not present the example as an actual laboratory experiment.
+
+Also provide a separate clean workspace for users to create their own configurations.
+
+---
+
+# 14. CODE QUALITY AND ENGINEERING
+
+Improve the codebase without introducing unnecessary complexity.
+
+Requirements:
+
+- Strict TypeScript.
+- Clear module boundaries.
+- Reusable components.
+- Centralized validation.
+- Consistent error handling.
+- Typed API contracts.
+- No duplicated scientific formulas.
+- No hardcoded demo outputs in production calculation paths.
+- No unnecessary dependencies.
+- No unused components.
+- No console errors.
+- No broken routes.
+
+Separate:
+- UI components.
+- Domain models.
+- Scientific engines.
+- API services.
+- Persistence.
+- Validation.
+- Reporting.
+- Authentication and authorization.
+
+Document the scientific engines and their assumptions.
+
+---
+
+# 15. IMPLEMENTATION ORDER
+
+Work in the following sequence.
+
+### Phase 1 — Repository audit
+Inspect the complete application and document its current state.
+
+### Phase 2 — Scientific correctness
+Fix all five scientific engines and add unit tests.
+
+### Phase 3 — Architecture and security
+Fix API contracts, validation, persistence boundaries, RBAC, and audit handling.
+
+### Phase 4 — Lifecycle integration
+Connect all five engines into one functioning research workflow.
+
+### Phase 5 — UI/UX redesign
+Redesign the application using the new light scientific workspace design system.
+
+### Phase 6 — New research capabilities
+Add model registry, material comparison, sensitivity analysis, environmental boundary analysis, hypothesis management, and reproducibility workspace.
+
+### Phase 7 — Reporting
+Implement scientific PDF, CSV, and JSON exports.
+
+### Phase 8 — Quality assurance
+Run all tests, fix errors, inspect responsiveness, and verify the complete user workflow.
+
+### Phase 9 — Documentation
+Update:
+- README.md
+- Architecture documentation
+- Scientific model documentation
+- API documentation
+- Installation instructions
+- Testing instructions
+- Known limitations
+- Demo instructions
+
+Do not claim a phase is complete without verification.
+
+---
+
+# 16. FINAL ACCEPTANCE CRITERIA
+
+PACKAGE-ZERO is ready for demonstration only when:
+
+- All ten original application modules work.
+- All five scientific engines produce calculated outputs.
+- Scientific equations are documented and tested.
+- Material properties have traceable provenance or are labelled unknown/estimated.
+- Simulation runs are reproducible.
+- Lifecycle transitions work correctly.
+- Mass-balance calculations are correct.
+- Verification statuses are logically consistent.
+- Uncertainty calculations are tested.
+- RBAC is enforced by the backend or clearly labelled simulated.
+- Data persistence works within the stated prototype limitations.
+- Research reports export successfully.
+- The application has no major layout clipping.
+- The light theme is consistent across all modules.
+- The application is responsive.
+- No critical console or runtime errors remain.
+- The end-to-end demonstration workflow succeeds.
+
+---
+
+# 17. FINAL RESPONSE REQUIRED FROM YOU
+
+After implementation, provide:
+
+1. Summary of changes.
+2. Features fixed.
+3. New features added.
+4. Scientific equations corrected or implemented.
+5. Scientific limitations still remaining.
+6. Security improvements.
+7. UI/UX improvements.
+8. Test results with actual pass/fail counts.
+9. Known bugs.
+10. Files and modules changed.
+11. Instructions to run the application.
+
+Clearly separate verified functionality from incomplete or simulated functionality.
+
+Do not claim that PACKAGE-ZERO achieves absolute zero environmental impact.
+
+Its scientific objective is to investigate measurable approaches toward minimal residual impact, with explicit accounting of physical, chemical, informational, and energetic boundaries.
+
+**FINAL PRODUCT GOAL:**
+
+Transform PACKAGE-ZERO into a polished, light-themed, reproducible, scientifically transparent computational research platform—not merely an attractive interface with simulated numbers.
+
+Start by inspecting the existing repository. Then implement the improvements in the specified order.

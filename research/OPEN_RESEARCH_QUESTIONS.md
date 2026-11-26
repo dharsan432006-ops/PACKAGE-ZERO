@@ -1,0 +1,10 @@
+# Open Research Questions
+
+1. **The Stability–Transience Paradox**: How can a protective shell resist $85\,\%\text{ RH}$ and $45\,^\circ\text{C}$ warehouse conditions for 30 days without structural creep, yet undergo $>98\,\%$ controlled depolymerization or dissolution in under 60 minutes upon trigger activation?
+2. **Multi-Layer Interface Delamination & Residue Traps**: When hydrophobic barrier coatings (required to protect water-triggered cores) are applied, how do we prevent fragmented barrier micro-films from becoming persistent micro-particulate residue after core dissolution?
+3. **Closed-Loop Energy Parity**: Under what cargo value and mass thresholds does triggered monomer recovery (including distillation/purification energy) achieve lower cumulative exergy demand than molded fiber pulp recycling?
+4. **Reliable Non-Contact Triggering**: What orthogonal trigger combinations (e.g., thermal threshold + aqueous chelation, or dual-wavelength photo-acid + mechanical shear) minimize false-positive activation during rough transit while keeping termination hardware simple?
+5. **Standardized Residual Detection Protocols**: What minimum analytical suite (gravimetry + TOC + ICP-MS + microscopy) is sufficient to certify `VERIFIED_WITHIN_DETECTION_LIMITS` without requiring prohibitively expensive analytical chemistry per package?
+6. **Kinetic Deviation in Thick Geometries**: First-order kinetics $m(t) = m_0 \exp(-k t)$ describe well-mixed dilute solutions or thin films; how strongly do surface-area-to-volume ratios and diffusion-limited boundary layers alter decay curves in $5\text{–}15\,\text{mm}$ thick shock-absorbing cellular shells?
+7. **Toxicology of Transformation Intermediates**: Even when solid mass converts cleanly into dissolved or volatile species, what ecotoxicity thresholds govern intermediate oligomers, photo-acid generators, or magnesium hydroxide byproducts?
+8. **Forensic Data Erasure Completeness**: When transient conductive traces dissolve off a substrate, can surface profilometry or trace-element mapping reconstruct erased identifiers, and what surface treatment guarantees physical non-recoverability?
