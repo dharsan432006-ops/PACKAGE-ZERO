@@ -23,12 +23,12 @@ export function ProtectionPage() {
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D8E6FB] pb-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#172033]">
             Adaptive Protection Mechanics & Sub-Models
           </h1>
-          <p className="mt-1 text-sm text-[#64748B]">
+          <p className="mt-1 text-sm text-[#5B6B86]">
             Reduced-order mechanical shock, Euler-Bernoulli lid deflection, thin-wall buckling,
             thermal capacitance, and moisture permeation analysis for {activeMaterial.name}.
           </p>
@@ -36,11 +36,11 @@ export function ProtectionPage() {
 
         {protection && (
           <div
-            className={`rounded border px-3 py-1.5 font-mono text-xs font-semibold ${
+            className={`rounded-xl border px-3.5 py-1.5 font-mono text-xs font-semibold ${
               protection.overallStatus === 'PASS_WITHIN_APPROXIMATION'
                 ? 'border-emerald-200 bg-emerald-50 text-[#059669]'
                 : protection.overallStatus === 'MARGINAL_RISK'
-                  ? 'border-amber-200 bg-amber-50 text-[#D97706]'
+                  ? 'border-amber-200 bg-amber-50 text-[#B45309]'
                   : 'border-red-200 bg-red-50 text-[#DC2626]'
             }`}
           >
@@ -51,15 +51,15 @@ export function ProtectionPage() {
 
       {/* Model Approximation Disclaimer */}
       {protection && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-[#172033]">
-          <strong className="font-semibold text-[#D97706]">Approximation Scope:</strong>{' '}
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-[#172033]">
+          <strong className="font-semibold text-[#B45309]">Approximation Scope:</strong>{' '}
           {protection.modelDisclaimer}
         </div>
       )}
 
       {/* Hazard & Boundary Sliders */}
-      <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+      <div className="pz-card p-5">
+        <div className="flex items-center justify-between border-b border-[#E4EEFD] pb-3">
           <h2 className="font-display text-sm font-bold text-[#172033] uppercase">
             Mechanical & Environmental Boundary Conditions
           </h2>
@@ -73,8 +73,8 @@ export function ProtectionPage() {
         <div className="mt-4 grid gap-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
           <div>
             <div className="flex justify-between">
-              <span className="text-[#64748B]">Drop Height</span>
-              <span className="font-mono font-semibold text-[#0891B2]">
+              <span className="text-[#5B6B86]">Drop Height</span>
+              <span className="font-mono font-semibold text-[#1E3A9A]">
                 {packageConfig.dropHeightCm} cm
               </span>
             </div>
@@ -92,8 +92,8 @@ export function ProtectionPage() {
 
           <div>
             <div className="flex justify-between">
-              <span className="text-[#64748B]">Stack Compression Load</span>
-              <span className="font-mono font-semibold text-[#0891B2]">
+              <span className="text-[#5B6B86]">Stack Compression Load</span>
+              <span className="font-mono font-semibold text-[#1E3A9A]">
                 {packageConfig.compressionLoadN} N
               </span>
             </div>
@@ -111,8 +111,8 @@ export function ProtectionPage() {
 
           <div>
             <div className="flex justify-between">
-              <span className="text-[#64748B]">Ambient Temperature</span>
-              <span className="font-mono font-semibold text-[#0891B2]">
+              <span className="text-[#5B6B86]">Ambient Temperature</span>
+              <span className="font-mono font-semibold text-[#1E3A9A]">
                 {packageConfig.ambientTempC} °C
               </span>
             </div>
@@ -130,8 +130,8 @@ export function ProtectionPage() {
 
           <div>
             <div className="flex justify-between">
-              <span className="text-[#64748B]">Relative Humidity</span>
-              <span className="font-mono font-semibold text-[#0891B2]">
+              <span className="text-[#5B6B86]">Relative Humidity</span>
+              <span className="font-mono font-semibold text-[#1E3A9A]">
                 {packageConfig.relativeHumidityPct}% RH
               </span>
             </div>
@@ -185,8 +185,8 @@ export function ProtectionPage() {
                 pass: protection.moisturePass,
               },
             ].map((card) => (
-              <div key={card.label} className="rounded-lg border border-[#E2E8F0] bg-white p-4">
-                <div className="flex items-center justify-between text-xs text-[#64748B]">
+              <div key={card.label} className="pz-card p-4">
+                <div className="flex items-center justify-between text-xs text-[#5B6B86]">
                   <span>{card.label}</span>
                   {card.pass ? (
                     <CheckCircle2 className="h-4 w-4 text-[#059669]" />
@@ -197,7 +197,7 @@ export function ProtectionPage() {
                 <div className="mt-1 font-mono text-xl font-bold text-[#172033] tabular-nums">
                   {card.value}
                 </div>
-                <div className="mt-1 font-mono text-[11px] text-[#64748B]">{card.limit}</div>
+                <div className="mt-1 font-mono text-[11px] text-[#5B6B86]">{card.limit}</div>
               </div>
             ))}
           </div>
@@ -205,21 +205,21 @@ export function ProtectionPage() {
           {/* Sub-Model Equation & Validity Transparency Cards */}
           <div className="grid gap-4 lg:grid-cols-2">
             {protection.subModels.map((sub) => (
-              <div key={sub.id} className="rounded-lg border border-[#E2E8F0] bg-white p-5 text-xs">
+              <div key={sub.id} className="pz-card p-5 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-[#0891B2]">{sub.id}</span>
-                  <span className="font-mono text-[11px] text-[#64748B]">Units: {sub.units}</span>
+                  <span className="font-mono font-bold text-[#1E3A9A]">{sub.id}</span>
+                  <span className="font-mono text-[11px] text-[#5B6B86]">Units: {sub.units}</span>
                 </div>
                 <h3 className="mt-1 font-display text-base font-bold text-[#172033]">
-                  <ShieldCheck className="mr-1.5 inline h-4 w-4 text-[#0891B2]" />
+                  <ShieldCheck className="mr-1.5 inline h-4 w-4 text-[#1E3A9A]" />
                   {sub.name}
                 </h3>
 
-                <div className="mt-3 rounded border border-[#E2E8F0] bg-[#F7F9FC] p-2.5 font-mono text-[11px] text-[#172033]">
+                <div className="mt-3 rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-3 font-mono text-[11px] text-[#172033]">
                   {sub.equation}
                 </div>
 
-                <div className="mt-3 space-y-1 text-[#64748B]">
+                <div className="mt-3 space-y-1 text-[#5B6B86]">
                   <div>
                     <strong className="text-[#172033]">Inputs:</strong> {sub.inputsSummary}
                   </div>
@@ -232,10 +232,10 @@ export function ProtectionPage() {
                 </div>
 
                 {disclosureLevel !== 'STANDARD' && (
-                  <div className="mt-3 grid gap-3 border-t border-[#E2E8F0] pt-3 sm:grid-cols-2">
+                  <div className="mt-3 grid gap-3 border-t border-[#E4EEFD] pt-3 sm:grid-cols-2">
                     <div>
                       <div className="font-semibold text-[#172033]">Assumptions</div>
-                      <ul className="mt-1 list-disc space-y-1 pl-4 text-[#64748B]">
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-[#5B6B86]">
                         {sub.assumptions.map((a, i) => (
                           <li key={i}>{a}</li>
                         ))}
@@ -243,7 +243,7 @@ export function ProtectionPage() {
                     </div>
                     <div>
                       <div className="font-semibold text-[#D97706]">Limitations</div>
-                      <ul className="mt-1 list-disc space-y-1 pl-4 text-[#64748B]">
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-[#5B6B86]">
                         {sub.limitations.map((l, i) => (
                           <li key={i}>{l}</li>
                         ))}

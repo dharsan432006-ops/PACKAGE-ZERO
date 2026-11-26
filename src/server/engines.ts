@@ -1,4 +1,8 @@
 import { DATASET_VERSION } from '../shared/modelRegistry';
+import {
+  ENGINE_PARAMETER_PROVENANCE,
+  PATHWAY_PARAMETER_PROVENANCE,
+} from '../shared/parameterProvenance';
 import { SEED_MATERIALS } from '../shared/seedData';
 import type {
   AssistantAnalysisResponse,
@@ -10,9 +14,15 @@ import type {
   LifecycleSimulationRun,
   LifecycleStageSnapshot,
   MaterialCandidate,
+  ModelValidationDataPoint,
+  ModelValidationRequest,
+  ModelValidationResponse,
   MonteCarloHistogramBin,
   MonteCarloResult,
   MonteCarloStats,
+  OptimizationCandidate,
+  OptimizationRequest,
+  OptimizationResponse,
   PackageConfiguration,
   ProtectionResult,
   ProtectionThresholds,
@@ -26,8 +36,16 @@ import type {
   VerificationStatus,
 } from '../shared/types';
 
-export const ENGINE_VERSION = '2.0.0';
+export const ENGINE_VERSION = '2.1.0';
 const GAS_CONSTANT_KJ_MOL_K = 0.0083144626; // kJ / (mol·K)
+
+export class MaterialResolutionError extends Error {
+  readonly statusCode = 400;
+  constructor(message: string) {
+    super(message);
+    this.name = 'MaterialResolutionError';
+  }
+}
 
 // Seeded PRNG (Mulberry32) for deterministic Monte Carlo simulations
 function createSeededRng(seed: number): () => number {
@@ -79,17 +97,34 @@ export function validatePackageConfig(config: PackageConfiguration): void {
   assertFinitePositive(config.transitDurationHours, 'Transit duration (hours)');
   assertFinitePositive(config.dropHeightCm, 'Drop height (cm)');
   assertFiniteNonNegative(config.compressionLoadN, 'Compression load (N)');
+  if (!Number.isFinite(config.ambientTempC) || config.ambientTempC < -60 || config.ambientTempC > 120) {
+    throw new Error('Ambient temperature must be between -60 °C and 120 °C.');
+  }
   if (!Number.isFinite(config.relativeHumidityPct) || config.relativeHumidityPct < 0 || config.relativeHumidityPct > 100) {
     throw new Error('Relative humidity must be between 0% and 100%.');
+  }
+  if (config.waterExposureEvents !== undefined) {
+    assertFiniteNonNegative(config.waterExposureEvents, 'Water exposure events');
+  }
+  if (config.aqueousPh !== undefined && (!Number.isFinite(config.aqueousPh) || config.aqueousPh < 0 || config.aqueousPh > 14)) {
+    throw new Error('Aqueous pH must be between 0 and 14.');
   }
 }
 
 export function resolveMaterial(materialId: string, customMaterials: MaterialCandidate[] = []): MaterialCandidate {
-  const all = [...SEED_MATERIALS, ...customMaterials];
-  const found = all.find((m) => m.id === materialId);
-  if (!found) return SEED_MATERIALS[1]; // PVA/MCC established baseline
+  if (typeof materialId !== 'string' || materialId.trim().length === 0) {
+    throw new MaterialResolutionError('Material ID is required and cannot be empty.');
+  }
+  const normalizedId = materialId.trim();
+  const all = [...SEED_MATERIALS, ...(Array.isArray(customMaterials) ? customMaterials : [])];
+  const found = all.find((m) => m.id === normalizedId);
+  if (!found) {
+    throw new MaterialResolutionError(
+      `Unknown materialId '${normalizedId}'. Refusing silent substitution with a default material.`
+    );
+  }
   if (!Number.isFinite(found.densityGPerCm3) || found.densityGPerCm3 <= 0) {
-    throw new Error(`Invalid material density for ${found.name}.`);
+    throw new MaterialResolutionError(`Invalid material density for ${found.name}.`);
   }
   return found;
 }
@@ -286,12 +321,23 @@ export function computeProtection(
 ): ProtectionResult {
   const thresholds = CARGO_THRESHOLDS[config.cargoCategory];
 
-  // Fallback conservative modulus/yield if material lacks mechanical data (e.g., PCM)
+  // Fallback conservative modulus/yield/WVTR if material property is null/unverified
   const effectiveModulusMPa = material.youngsModulusMPa ?? 400;
   const effectiveYieldMPa = material.yieldStrengthMPa ?? 10;
   const effectiveTgC = material.glassTransitionC ?? 60;
   const effectiveKappa = material.thermalConductivityWPerMK ?? 0.2;
   const effectiveWvtr = material.wvtrGPerM2Day ?? 30;
+  const fallbackNotes: string[] = [];
+  if (material.youngsModulusMPa === null || material.yieldStrengthMPa === null) {
+    fallbackNotes.push(
+      `Mechanical property null for ${material.name}; conservative placeholder E=${effectiveModulusMPa} MPa / sigma_y=${effectiveYieldMPa} MPa applied.`
+    );
+  }
+  if (material.wvtrGPerM2Day === null) {
+    fallbackNotes.push(
+      `WVTR is null/unverified for ${material.name}; placeholder baseline WVTR=${effectiveWvtr} g/m²·d applied for moisture screening (requires ASTM E96 verification).`
+    );
+  }
 
   // 1. Impact deceleration (Work-Energy + Gibson-Ashby cellular cushion stroke)
   const cushionStrokeM = 0.012 * (0.85 - 0.45 * config.infillFraction);
@@ -450,7 +496,7 @@ export function computeProtection(
     overallStructuralIntegrityPct,
     overallStatus,
     subModels,
-    assumptions: subModels.flatMap((s) => s.assumptions),
+    assumptions: [...subModels.flatMap((s) => s.assumptions), ...fallbackNotes],
     modelDisclaimer:
       'Engineering Estimate (Reduced-Order Analytical Model): Uses Euler-Bernoulli, Gibson-Ashby, and lumped capacitance equations. Not a substitute for 3D finite-element analysis (FEA) or ASTM D4169 physical testing.',
   };
@@ -686,6 +732,7 @@ export function compareTerminationPathways(
       uncertainty95PctG: round(ciHalf, 3),
       kEffectivePerMin: round(kBase, 4),
       feasibleForMaterial,
+      parameterProvenance: PATHWAY_PARAMETER_PROVENANCE[pathwayId],
     };
   });
 }
@@ -699,6 +746,19 @@ export function runLifecycleSimulation(
   iterations = 400
 ): LifecycleSimulationRun {
   validatePackageConfig(config);
+  if (!PATHWAY_META[pathwayId]) {
+    throw new Error(`Unknown termination pathway '${String(pathwayId)}'.`);
+  }
+  if (!Number.isFinite(terminationTempC) || terminationTempC < -40 || terminationTempC > 250) {
+    throw new Error(`Termination temperature must be between -40 °C and 250 °C (received ${terminationTempC}).`);
+  }
+  if (!Number.isFinite(seed)) {
+    throw new Error(`Simulation seed must be a finite number (received ${seed}).`);
+  }
+  if (!Number.isFinite(iterations) || iterations <= 0) {
+    throw new Error(`Monte Carlo iteration count must be positive (received ${iterations}).`);
+  }
+  const normalizedSeed = Math.trunc(seed);
   const clampedIter = Math.max(50, Math.min(2000, Math.round(iterations)));
   const formation = computeFormation(config, material);
   const protection = computeProtection(config, material, formation);
@@ -996,10 +1056,10 @@ export function runLifecycleSimulation(
   ];
 
   return {
-    id: `sim-${seed}-${Date.now().toString(36)}`,
+    id: `sim-${normalizedSeed}-${Date.now().toString(36)}`,
     modelVersion: ENGINE_VERSION,
     datasetVersion: DATASET_VERSION,
-    seed,
+    seed: normalizedSeed,
     iterations: clampedIter,
     timestamp: new Date().toISOString(),
     dataOrigin: 'CALCULATED_SIMULATION',
@@ -1009,6 +1069,21 @@ export function runLifecycleSimulation(
     initialPackageMassG: round(m0, 2),
     terminationPathway: pathwayId,
     terminationTempC,
+    parameterSnapshot: {
+      config: { ...config, materialId: material.id },
+      parameterIds: [
+        ...ENGINE_PARAMETER_PROVENANCE.map((p) => p.id),
+        ...PATHWAY_PARAMETER_PROVENANCE[pathwayId].map((p) => p.id),
+      ],
+      units: {
+        mass: 'g',
+        energy: 'kJ',
+        time: 'min',
+        temperature: '°C',
+        rateConstant: 'min⁻¹',
+        recoveryEfficiency: '%',
+      },
+    },
     snapshots,
     kineticCurve,
     monteCarlo: mcResult,
@@ -1027,28 +1102,67 @@ export function runLifecycleSimulation(
 // ENGINE 5: VERIFICATION ENGINE (LOD, LOQ, Mass Balance, Uncertainty)
 // ---------------------------------------------------------------------------
 export function verifyFinalMaterialState(input: VerificationInput): VerificationResult {
+  if (!input || typeof input !== 'object') {
+    throw new Error('Verification input payload is required.');
+  }
   assertFinitePositive(input.initialMassG, 'Initial mass (g)');
   assertFiniteNonNegative(input.recoveredMassG, 'Recovered mass (g)');
   assertFiniteNonNegative(input.measuredResidualMassG, 'Measured residual mass (g)');
   assertFinitePositive(input.balanceUncertaintyG, 'Balance uncertainty (g)');
-  assertFinitePositive(input.analyticalLodMgPerKg, 'Analytical LOD (ppm)');
+  if (input.samplingUncertaintyG !== undefined) {
+    assertFiniteNonNegative(input.samplingUncertaintyG, 'Sampling uncertainty (g)');
+  }
+  assertFinitePositive(input.analyticalLodMgPerKg, 'Analytical LOD (mg/kg)');
+  assertFinitePositive(input.analyticalLoqMgPerKg, 'Analytical LOQ (mg/kg)');
 
-  const loqPpm =
-    Number.isFinite(input.analyticalLoqMgPerKg) && input.analyticalLoqMgPerKg >= input.analyticalLodMgPerKg
-      ? input.analyticalLoqMgPerKg
-      : round(input.analyticalLodMgPerKg * 3.3, 1);
+  if (input.analyticalLoqMgPerKg < input.analyticalLodMgPerKg) {
+    throw new Error(
+      `Analytical LOQ (${input.analyticalLoqMgPerKg} mg/kg) cannot be less than analytical LOD (${input.analyticalLodMgPerKg} mg/kg).`
+    );
+  }
+  if (
+    !Number.isFinite(input.acceptanceTolerancePct) ||
+    input.acceptanceTolerancePct <= 0 ||
+    input.acceptanceTolerancePct > 100
+  ) {
+    throw new Error(
+      `Acceptance tolerance (%) must be a finite number in (0, 100] (received ${input.acceptanceTolerancePct}).`
+    );
+  }
+  if (
+    input.recoveredMassG > input.initialMassG * 1.5 ||
+    input.measuredResidualMassG > input.initialMassG * 1.5
+  ) {
+    throw new Error(
+      'Recovered or measured residual mass exceeds 150% of initial mass (physically implausible gravimetric input).'
+    );
+  }
 
-  const tolerancePct =
-    Number.isFinite(input.acceptanceTolerancePct) && input.acceptanceTolerancePct > 0
-      ? input.acceptanceTolerancePct
-      : 3.0;
+  const loqPpm = input.analyticalLoqMgPerKg;
+  const tolerancePct = input.acceptanceTolerancePct;
 
   const m0 = input.initialMassG;
   const unaccountedMassG = m0 - input.recoveredMassG - input.measuredResidualMassG;
   const massDiscrepancyPct = (Math.abs(unaccountedMassG) / m0) * 100;
 
-  const sigma = input.balanceUncertaintyG;
-  const propagatedUncertaintyG = Math.sqrt(3 * sigma * sigma + Math.pow(m0 * 0.004, 2));
+  // Separated uncertainty propagation (NIST TN 1297 Root-Sum-Square):
+  // 1) Instrument uncertainty across 3 gravimetric readings (m0, m_rec, m_res)
+  // 2) Sampling/transfer uncertainty (user-supplied or default 0.1% prior)
+  // 3) Model / container adsorption residual uncertainty prior (0.4% of m0)
+  // 4) Parameter / moisture calibration uncertainty prior (0.1% of m0)
+  const sigmaBalance = input.balanceUncertaintyG;
+  const instrumentUncertaintyG = Math.sqrt(3) * sigmaBalance;
+  const samplingUncertaintyG =
+    input.samplingUncertaintyG !== undefined ? input.samplingUncertaintyG : m0 * 0.001;
+  const modelUncertaintyG = m0 * 0.004;
+  const parameterUncertaintyG = m0 * 0.001;
+
+  const propagatedUncertaintyG = Math.sqrt(
+    instrumentUncertaintyG * instrumentUncertaintyG +
+      samplingUncertaintyG * samplingUncertaintyG +
+      modelUncertaintyG * modelUncertaintyG +
+      parameterUncertaintyG * parameterUncertaintyG
+  );
   const ciLow = round(unaccountedMassG - 1.96 * propagatedUncertaintyG, 4);
   const ciHigh = round(unaccountedMassG + 1.96 * propagatedUncertaintyG, 4);
 
@@ -1111,7 +1225,7 @@ export function verifyFinalMaterialState(input: VerificationInput): Verification
   const calculationSteps = [
     `Unaccounted Mass = ${round(m0, 4)} - ${round(input.recoveredMassG, 4)} - ${round(input.measuredResidualMassG, 4)} = ${round(unaccountedMassG, 4)} g`,
     `Mass Discrepancy = (|${round(unaccountedMassG, 4)}| / ${round(m0, 4)}) * 100 = ${round(massDiscrepancyPct, 2)}% (Limit: ${tolerancePct.toFixed(2)}%)`,
-    `Combined Uncertainty sigma = sqrt(3 * ${sigma}^2 + (0.004 * ${round(m0, 2)})^2) = ${round(propagatedUncertaintyG, 4)} g`,
+    `Uncertainty Breakdown: sigma_inst=${round(instrumentUncertaintyG, 4)} g, sigma_sampling=${round(samplingUncertaintyG, 4)} g, sigma_model=${round(modelUncertaintyG, 4)} g, sigma_param=${round(parameterUncertaintyG, 4)} g -> sigma_comb = ${round(propagatedUncertaintyG, 4)} g`,
     `95% Unaccounted Mass CI = [${ciLow}, ${ciHigh}] g`,
     `Residual Concentration = (${round(input.measuredResidualMassG, 4)} / ${round(m0, 4)}) * 10^6 = ${round(residualPpm, 2)} ppm (LOD=${input.analyticalLodMgPerKg} ppm, LOQ=${loqPpm} ppm)`,
   ];
@@ -1124,6 +1238,13 @@ export function verifyFinalMaterialState(input: VerificationInput): Verification
     unaccountedMassG: round(unaccountedMassG, 4),
     massDiscrepancyPct: round(massDiscrepancyPct, 2),
     propagatedUncertaintyG: round(propagatedUncertaintyG, 4),
+    uncertaintyBreakdown: {
+      instrumentUncertaintyG: round(instrumentUncertaintyG, 4),
+      samplingUncertaintyG: round(samplingUncertaintyG, 4),
+      modelUncertaintyG: round(modelUncertaintyG, 4),
+      parameterUncertaintyG: round(parameterUncertaintyG, 4),
+      combinedUncertaintyG: round(propagatedUncertaintyG, 4),
+    },
     confidenceInterval95G: [ciLow, ciHigh],
     residualPpm: round(residualPpm, 2),
     belowLod,
@@ -1434,3 +1555,266 @@ export function runDeterministicAssistantAnalysis(params: {
     findings,
   };
 }
+
+// ---------------------------------------------------------------------------
+// MODEL VALIDATION LABORATORY (Predicted vs Reference Comparison Metrics)
+// ---------------------------------------------------------------------------
+export function evaluateModelValidation(
+  req: ModelValidationRequest,
+  customMaterials: MaterialCandidate[] = []
+): ModelValidationResponse {
+  if (!req || !Array.isArray(req.points) || req.points.length === 0) {
+    throw new Error('At least one reference data point is required for model validation.');
+  }
+  if (!req.datasetName || !req.datasetName.trim()) {
+    throw new Error('Validation dataset name is required.');
+  }
+  if (!req.modelId || !req.modelId.trim()) {
+    throw new Error('Target modelId is required.');
+  }
+
+  const evaluatedPoints: ModelValidationDataPoint[] = req.points.map((pt, idx) => {
+    if (!Number.isFinite(pt.referenceValue)) {
+      throw new Error(`Point ${idx + 1} ('${pt.label}') has non-finite referenceValue.`);
+    }
+
+    let predicted: number;
+    if (pt.predictedValue !== undefined && Number.isFinite(pt.predictedValue)) {
+      predicted = pt.predictedValue;
+    } else if (
+      req.modelId === 'PZ-KIN-ARRHENIUS-2.0' &&
+      pt.materialId &&
+      Number.isFinite(pt.initialMassG) &&
+      Number.isFinite(pt.timeMin)
+    ) {
+      const mat = resolveMaterial(pt.materialId, customMaterials);
+      const pathway: TerminationPathwayId = pt.pathwayId || 'REVERSIBLE_DISASSEMBLY';
+      const meta = PATHWAY_META[pathway];
+      if (!meta) throw new Error(`Unknown pathwayId '${pathway}' in validation point ${idx + 1}.`);
+      const k = arrheniusRate(mat, pt.terminationTempC ?? 50, meta.rateMultiplier);
+      predicted = round(pt.initialMassG! * Math.exp(-k * Math.max(0, pt.timeMin!)), 4);
+    } else {
+      throw new Error(
+        `Point ${idx + 1} ('${pt.label}') must supply predictedValue (or materialId + initialMassG + timeMin for PZ-KIN-ARRHENIUS-2.0).`
+      );
+    }
+
+    const residual = round(predicted - pt.referenceValue, 4);
+    const absError = round(Math.abs(residual), 4);
+    const pctError =
+      Math.abs(pt.referenceValue) > 1e-9
+        ? round((absError / Math.abs(pt.referenceValue)) * 100, 2)
+        : null;
+
+    return {
+      label: pt.label || `Point ${idx + 1}`,
+      referenceValue: round(pt.referenceValue, 4),
+      predictedValue: round(predicted, 4),
+      residual,
+      absError,
+      pctError,
+    };
+  });
+
+  const n = evaluatedPoints.length;
+  const mae = round(
+    evaluatedPoints.reduce((s, p) => s + p.absError, 0) / n,
+    4
+  );
+  const rmse = round(
+    Math.sqrt(evaluatedPoints.reduce((s, p) => s + p.residual * p.residual, 0) / n),
+    4
+  );
+  const validPct = evaluatedPoints.map((p) => p.pctError).filter((x): x is number => x !== null);
+  const mapePct =
+    validPct.length > 0
+      ? round(validPct.reduce((s, v) => s + v, 0) / validPct.length, 2)
+      : null;
+
+  const meanRef = evaluatedPoints.reduce((s, p) => s + p.referenceValue, 0) / n;
+  const ssTot = evaluatedPoints.reduce((s, p) => s + Math.pow(p.referenceValue - meanRef, 2), 0);
+  const ssRes = evaluatedPoints.reduce((s, p) => s + p.residual * p.residual, 0);
+  const r2 = n >= 3 && ssTot > 1e-12 ? round(1 - ssRes / ssTot, 4) : null;
+
+  const notes: string[] = [
+    `Dataset origin explicitly tagged as ${req.dataOrigin.replace(/_/g, ' ')}.`,
+  ];
+  if (r2 === null) {
+    notes.push('Coefficient of determination R² omitted (requires N >= 3 with non-zero variance in reference values).');
+  }
+  if (mapePct === null) {
+    notes.push('MAPE omitted because reference values include zero.');
+  }
+  if (req.notes) notes.push(req.notes);
+
+  return {
+    datasetName: req.datasetName.trim(),
+    modelId: req.modelId.trim(),
+    dataOrigin: req.dataOrigin,
+    units: req.units || 'units',
+    evaluatedAt: new Date().toISOString(),
+    points: evaluatedPoints,
+    metrics: {
+      mae,
+      rmse,
+      mapePct,
+      r2,
+      sampleCount: n,
+    },
+    interpretationNotes: notes,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// MULTI-PARAMETER DESIGN OPTIMIZATION (Pareto Trade-Off Sweep)
+// ---------------------------------------------------------------------------
+export function runMultiParameterOptimization(
+  req: OptimizationRequest,
+  customMaterials: MaterialCandidate[] = []
+): OptimizationResponse {
+  validatePackageConfig(req.config);
+  if (!PATHWAY_META[req.pathwayId]) {
+    throw new Error(`Unknown termination pathway '${String(req.pathwayId)}'.`);
+  }
+  if (!Number.isFinite(req.terminationTempC) || req.terminationTempC < -40 || req.terminationTempC > 250) {
+    throw new Error('Termination temperature must be between -40 °C and 250 °C.');
+  }
+
+  const candidateMaterialIds =
+    Array.isArray(req.materialIds) && req.materialIds.length > 0
+      ? req.materialIds
+      : ['mat-pva-mcc', 'mat-cppa-da', 'mat-da-vitrimer', 'mat-alginate-ca', 'mat-plga-5050'];
+
+  const resolvedMaterials = candidateMaterialIds.map((id) => resolveMaterial(id, customMaterials));
+
+  const wallMin = Math.max(1.5, req.wallMinMm ?? 2.5);
+  const wallMax = Math.min(20, Math.max(wallMin, req.wallMaxMm ?? 9.5));
+  const wallSteps = Math.max(2, Math.min(6, Math.round(req.wallSteps ?? 4)));
+
+  const infillMin = Math.max(0.08, req.infillMin ?? 0.16);
+  const infillMax = Math.min(0.85, Math.max(infillMin, req.infillMax ?? 0.62));
+  const infillSteps = Math.max(2, Math.min(6, Math.round(req.infillSteps ?? 4)));
+
+  const baseThresholds = CARGO_THRESHOLDS[req.config.cargoCategory];
+  const maxPeakG =
+    req.maxPeakGOverride !== undefined && Number.isFinite(req.maxPeakGOverride) && req.maxPeakGOverride > 0
+      ? req.maxPeakGOverride
+      : baseThresholds.maxPeakG;
+  const minSF =
+    req.minCompressionSfOverride !== undefined &&
+    Number.isFinite(req.minCompressionSfOverride) &&
+    req.minCompressionSfOverride > 0
+      ? req.minCompressionSfOverride
+      : baseThresholds.minCompressionSafetyFactor;
+
+  const linspace = (min: number, max: number, steps: number) => {
+    if (steps <= 1 || Math.abs(max - min) < 1e-6) return [round(min, 3)];
+    return Array.from({ length: steps }, (_, i) => round(min + ((max - min) * i) / (steps - 1), 3));
+  };
+
+  const walls = linspace(wallMin, wallMax, wallSteps);
+  const infills = linspace(infillMin, infillMax, infillSteps);
+  const meta = PATHWAY_META[req.pathwayId];
+  const candidates: OptimizationCandidate[] = [];
+
+  for (const mat of resolvedMaterials) {
+    for (const wall of walls) {
+      for (const infill of infills) {
+        if (candidates.length >= 120) break;
+        const cfg: PackageConfiguration = {
+          ...req.config,
+          materialId: mat.id,
+          wallThicknessMm: wall,
+          infillFraction: infill,
+        };
+        const form = computeFormation(cfg, mat);
+        const prot = computeProtection(cfg, mat, form);
+        const m0 = form.totalPackageMassG;
+        const kEff = arrheniusRate(mat, req.terminationTempC, meta.rateMultiplier, {
+          aqueousPh: cfg.aqueousPh,
+          oxygenAvailability: cfg.oxygenAvailability,
+          soilExposureActive: cfg.soilExposureActive,
+        });
+        const finalRemainingMassG = round(m0 * Math.exp(-kEff * 90), 3);
+        const transformed = Math.max(0, m0 - finalRemainingMassG);
+        const recovered = transformed * meta.recoveryEfficiency;
+        const totalEnergyKJ = round(
+          form.formationEnergyKJ +
+            m0 * meta.energyPerGJouleFactor +
+            Math.max(0, req.terminationTempC - 25) * 0.12 +
+            4.2,
+          2
+        );
+
+        const constraintNotes: string[] = [];
+        if (prot.estimatedPeakG > maxPeakG) {
+          constraintNotes.push(`Peak G ${prot.estimatedPeakG} > ${maxPeakG} G limit`);
+        }
+        if (prot.compressionSafetyFactor < minSF) {
+          constraintNotes.push(`Buckling SF ${prot.compressionSafetyFactor}x < ${minSF}x min`);
+        }
+        const feasible = constraintNotes.length === 0;
+
+        candidates.push({
+          id: `${mat.id}-w${wall}-i${Math.round(infill * 100)}`,
+          materialId: mat.id,
+          materialName: mat.name,
+          wallThicknessMm: wall,
+          infillFraction: infill,
+          totalPackageMassG: form.totalPackageMassG,
+          estimatedPeakG: prot.estimatedPeakG,
+          compressionSafetyFactor: prot.compressionSafetyFactor,
+          totalEnergyKJ,
+          finalRemainingMassG,
+          recoveryEfficiencyPct: round((recovered / Math.max(1e-6, m0)) * 100, 1),
+          feasible,
+          paretoOptimal: false,
+          constraintNotes,
+        });
+      }
+    }
+  }
+
+  // Exact Pareto non-dominance check among feasible candidates:
+  // Minimize: totalPackageMassG, totalEnergyKJ, finalRemainingMassG
+  // Maximize: recoveryEfficiencyPct
+  const feasibleList = candidates.filter((c) => c.feasible);
+  for (const a of feasibleList) {
+    const dominated = feasibleList.some(
+      (b) =>
+        b.id !== a.id &&
+        b.totalPackageMassG <= a.totalPackageMassG &&
+        b.totalEnergyKJ <= a.totalEnergyKJ &&
+        b.finalRemainingMassG <= a.finalRemainingMassG &&
+        b.recoveryEfficiencyPct >= a.recoveryEfficiencyPct &&
+        (b.totalPackageMassG < a.totalPackageMassG ||
+          b.totalEnergyKJ < a.totalEnergyKJ ||
+          b.finalRemainingMassG < a.finalRemainingMassG ||
+          b.recoveryEfficiencyPct > a.recoveryEfficiencyPct)
+    );
+    a.paretoOptimal = !dominated;
+  }
+
+  const paretoFrontier = feasibleList
+    .filter((c) => c.paretoOptimal)
+    .sort((a, b) => a.totalPackageMassG - b.totalPackageMassG);
+
+  return {
+    evaluatedCount: candidates.length,
+    feasibleCount: feasibleList.length,
+    paretoCount: paretoFrontier.length,
+    constraints: {
+      maxPeakG,
+      minCompressionSafetyFactor: minSF,
+      pathwayId: req.pathwayId,
+      terminationTempC: req.terminationTempC,
+    },
+    assumptions: [
+      'Deterministic grid sweep over reduced-order Formation, Protection, and Arrhenius models.',
+      'Pareto non-dominance evaluated simultaneously across minimum mass, minimum energy, minimum residual solid, and maximum feedstock recovery — no scalar composite score or single overall winner is assigned.',
+    ],
+    candidates,
+    paretoFrontier,
+  };
+}
+

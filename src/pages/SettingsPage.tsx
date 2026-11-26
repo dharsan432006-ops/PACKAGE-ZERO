@@ -66,6 +66,25 @@ export function SettingsPage() {
     }
   };
 
+  const handleExportServerAudit = async () => {
+    if (!canReadAudit) return;
+    try {
+      const data = await apiFetch<unknown>('/api/audit/export');
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `package-zero-audit-log-${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      await fetchServerAudit();
+    } catch (err) {
+      setAuditError(err instanceof Error ? err.message : 'Unable to export server audit log.');
+    }
+  };
+
   useEffect(() => {
     fetchServerAudit();
   }, [canReadAudit, activeRoles]);
@@ -107,12 +126,12 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D8E6FB] pb-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#172033]">
             Settings, Simulated RBAC & Storage Governance
           </h1>
-          <p className="mt-1 text-sm text-[#64748B]">
+          <p className="mt-1 text-sm text-[#5B6B86]">
             Configure simulated demonstration roles, verify server-enforced permissions, back up
             versioned workspace data, and inspect backend audit logs.
           </p>
@@ -120,42 +139,44 @@ export function SettingsPage() {
       </div>
 
       {/* Explicit Simulated Auth & Persistence Disclosure */}
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-xs text-[#172033]">
-        <div className="font-mono font-bold text-[#D97706]">
+      <div className="rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-xs text-[#172033]">
+        <div className="font-mono font-bold text-[#B45309]">
           SIMULATED SINGLE-BROWSER DEMONSTRATION AUTHENTICATION & STORAGE NOTICE
         </div>
-        <p className="mt-1 leading-relaxed text-[#64748B]">
+        <p className="mt-1 leading-relaxed text-[#5B6B86]">
           Role switching issues a real server-signed HMAC-SHA256 bearer token via{' '}
           <code className="text-[#172033]">POST /api/auth/session</code> so backend RBAC checks can
           be demonstrated and tested interactively. Workspace data is persisted in browser{' '}
           <code className="text-[#172033]">localStorage</code> (schema v{WORKSPACE_SCHEMA_VERSION}
-          ), which is browser-editable and non-tamper-proof.
+          ), and the backend <code className="text-[#172033]">InMemoryAuditStorageProvider</code>{' '}
+          resets on server restart. Production deployment requires an enterprise OIDC/IdP provider
+          and persistent WORM audit storage.
         </p>
       </div>
 
       {/* Identity + Backup/Restore Grid */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-4 rounded-lg border border-[#E2E8F0] bg-white p-5 text-xs lg:col-span-7">
+        <div className="pz-card space-y-4 p-5 text-xs lg:col-span-7">
           <h2 className="flex items-center gap-2 font-display text-base font-bold text-[#172033]">
-            <Shield className="h-4 w-4 text-[#0891B2]" />
+            <Shield className="h-4 w-4 text-[#1E3A9A]" />
             Active Session Identity & Role Assignment
           </h2>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="block font-medium text-[#64748B]">Actor Display Name</label>
+              <label className="block font-medium text-[#5B6B86]">Actor Display Name</label>
               <input
                 value={actorName}
                 onChange={(e) => setActorName(e.target.value)}
-                className="mt-1 w-full rounded border border-[#E2E8F0] px-3 py-1.5"
+                className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-3 py-1.5"
               />
             </div>
             <div>
-              <label className="block font-medium text-[#64748B]">Disclosure Complexity</label>
+              <label className="block font-medium text-[#5B6B86]">Disclosure Complexity</label>
               <select
                 value={disclosureLevel}
                 onChange={(e) => setDisclosureLevel(e.target.value as DisclosureLevel)}
-                className="mt-1 w-full rounded border border-[#E2E8F0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-xl border border-[#D8E6FB] bg-white px-3 py-1.5"
               >
                 <option value="STANDARD">Standard View</option>
                 <option value="ADVANCED_SCIENTIFIC">Advanced Scientific</option>
@@ -173,20 +194,20 @@ export function SettingsPage() {
                   key={role}
                   type="button"
                   onClick={() => toggleRole(role)}
-                  className={`rounded-lg border p-3 text-left transition-colors ${
+                  className={`rounded-2xl border p-3.5 text-left transition-colors ${
                     active
-                      ? 'border-[#0891B2] bg-cyan-50/70'
-                      : 'border-[#E2E8F0] bg-[#F7F9FC] hover:border-slate-300'
+                      ? 'border-[#1E3A9A] bg-[#EEF4FF]'
+                      : 'border-[#E4EEFD] bg-[#F2F7FF] hover:border-[#4C9AFF]'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-mono font-bold text-[#0891B2]">{role}</span>
+                    <span className="font-mono font-bold text-[#1E3A9A]">{role}</span>
                     <span className="font-mono text-[10px] font-semibold text-[#172033]">
                       {active ? 'ACTIVE' : 'INACTIVE'}
                     </span>
                   </div>
                   <div className="mt-1 font-semibold text-[#172033]">{meta.title}</div>
-                  <div className="mt-0.5 text-[11px] text-[#64748B]">{meta.restrictedActions}</div>
+                  <div className="mt-0.5 text-[11px] text-[#5B6B86]">{meta.restrictedActions}</div>
                 </button>
               );
             })}
@@ -194,27 +215,27 @@ export function SettingsPage() {
         </div>
 
         {/* Workspace Mode & Backup Controls */}
-        <div className="space-y-4 rounded-lg border border-[#E2E8F0] bg-white p-5 text-xs lg:col-span-5">
+        <div className="pz-card space-y-4 p-5 text-xs lg:col-span-5">
           <h2 className="font-display text-base font-bold text-[#172033]">
             Workspace Mode & JSON Backup / Restore
           </h2>
 
-          <div className="space-y-2 rounded border border-[#E2E8F0] bg-[#F7F9FC] p-3">
+          <div className="space-y-2 rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-3.5">
             <div className="font-semibold text-[#172033]">
-              Current Mode: <span className="font-mono text-[#0891B2]">{workspaceMode}</span>
+              Current Mode: <span className="font-mono text-[#1E3A9A]">{workspaceMode}</span>
             </div>
             <div className="flex flex-wrap gap-2 pt-1">
               <button
                 type="button"
                 onClick={() => switchWorkspaceMode('SYNTHETIC_DEMO')}
-                className="rounded border border-[#E2E8F0] bg-white px-3 py-1.5 font-semibold text-[#172033] hover:border-[#0891B2]"
+                className="rounded-xl border border-[#D8E6FB] bg-white px-3 py-1.5 font-semibold text-[#172033] hover:border-[#1E3A9A]"
               >
                 Load Synthetic Demo (120 g Case)
               </button>
               <button
                 type="button"
                 onClick={() => switchWorkspaceMode('CLEAN_USER')}
-                className="rounded border border-[#E2E8F0] bg-white px-3 py-1.5 font-semibold text-[#172033] hover:border-[#0891B2]"
+                className="rounded-xl border border-[#D8E6FB] bg-white px-3 py-1.5 font-semibold text-[#172033] hover:border-[#1E3A9A]"
               >
                 Start Clean Research Workspace
               </button>
@@ -225,12 +246,12 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={handleDownloadBackup}
-              className="flex items-center gap-1.5 rounded bg-[#0891B2] px-3 py-2 font-semibold text-white hover:bg-[#0E7490]"
+              className="flex items-center gap-1.5 rounded-xl bg-[#1E3A9A] px-3.5 py-2 font-semibold text-white shadow-sm hover:bg-[#172E7D]"
             >
               <Download className="h-3.5 w-3.5" />
               Export Backup JSON
             </button>
-            <label className="flex cursor-pointer items-center gap-1.5 rounded border border-[#E2E8F0] bg-white px-3 py-2 font-semibold text-[#172033] hover:border-[#0891B2]">
+            <label className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#D8E6FB] bg-white px-3.5 py-2 font-semibold text-[#172033] hover:border-[#1E3A9A]">
               <Upload className="h-3.5 w-3.5" />
               Restore Backup JSON
               <input
@@ -243,22 +264,22 @@ export function SettingsPage() {
           </div>
 
           {backupMessage && (
-            <div className="rounded border border-cyan-200 bg-cyan-50 px-3 py-2 text-[#0891B2]">
+            <div className="rounded-xl border border-[#D8E6FB] bg-[#EEF4FF] px-3 py-2 font-medium text-[#1E3A9A]">
               {backupMessage}
             </div>
           )}
 
-          <div className="border-t border-[#E2E8F0] pt-3">
+          <div className="border-t border-[#E4EEFD] pt-3">
             {!confirmResetOpen ? (
               <button
                 type="button"
                 onClick={() => setConfirmResetOpen(true)}
-                className="rounded border border-red-200 px-3 py-1.5 font-semibold text-[#DC2626] hover:bg-red-50"
+                className="rounded-xl border border-red-200 px-3 py-1.5 font-semibold text-[#DC2626] hover:bg-red-50"
               >
                 Reset LocalStorage Workspace...
               </button>
             ) : (
-              <div className="space-y-2 rounded border border-red-200 bg-red-50 p-3">
+              <div className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-3">
                 <div className="font-semibold text-[#DC2626]">
                   Confirm resetting localStorage state to defaults?
                 </div>
@@ -269,14 +290,14 @@ export function SettingsPage() {
                       resetWorkspaceToDefaults('SYNTHETIC_DEMO');
                       setConfirmResetOpen(false);
                     }}
-                    className="rounded bg-[#DC2626] px-3 py-1 font-semibold text-white"
+                    className="rounded-xl bg-[#DC2626] px-3 py-1 font-semibold text-white"
                   >
                     Confirm Reset
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmResetOpen(false)}
-                    className="rounded border border-[#E2E8F0] bg-white px-3 py-1 font-semibold text-[#172033]"
+                    className="rounded-xl border border-[#D8E6FB] bg-white px-3 py-1 font-semibold text-[#172033]"
                   >
                     Cancel
                   </button>
@@ -288,23 +309,23 @@ export function SettingsPage() {
       </div>
 
       {/* Role-Permission Matrix */}
-      <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
+      <div className="pz-card p-5">
         <h2 className="font-display text-base font-bold text-[#172033]">
           Server-Enforced Role-Permission Matrix
         </h2>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#E2E8F0] bg-[#F7F9FC] text-[#64748B]">
+            <thead className="border-b border-[#E4EEFD] bg-[#F2F7FF] text-[#5B6B86]">
               <tr>
-                <th className="px-3 py-2 font-semibold">Permission</th>
+                <th className="px-3 py-2.5 font-semibold">Permission</th>
                 {ALL_ROLES.map((r) => (
-                  <th key={r} className="px-2 py-2 text-center font-mono text-[10px] font-bold">
+                  <th key={r} className="px-2 py-2.5 text-center font-mono text-[10px] font-bold">
                     {r}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0] font-mono text-[11px]">
+            <tbody className="divide-y divide-[#E4EEFD] font-mono text-[11px]">
               {KEY_PERMISSIONS.map((perm) => (
                 <tr key={perm}>
                   <td className="px-3 py-2 text-[#172033]">{perm}</td>
@@ -314,7 +335,7 @@ export function SettingsPage() {
                       <td
                         key={r}
                         className={`px-2 py-2 text-center font-semibold ${
-                          allowed ? 'text-[#059669]' : 'text-[#CBD5E1]'
+                          allowed ? 'text-[#059669]' : 'text-[#CBD8F5]'
                         }`}
                       >
                         {allowed ? 'YES' : '—'}
@@ -330,23 +351,32 @@ export function SettingsPage() {
 
       {/* Backend + Browser Audit Trail */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 text-xs">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
+        <div className="pz-card p-5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4EEFD] pb-2.5">
             <h2 className="font-display text-sm font-bold text-[#172033] uppercase">
               Backend Server Audit Log
             </h2>
             {canReadAudit && (
-              <button
-                type="button"
-                onClick={fetchServerAudit}
-                className="flex items-center gap-1 text-[#0891B2] hover:underline"
-              >
-                <RefreshCw className="h-3 w-3" /> Refresh
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleExportServerAudit}
+                  className="flex items-center gap-1 font-semibold text-[#1E3A9A] hover:underline"
+                >
+                  <Download className="h-3 w-3" /> Export Audit JSON
+                </button>
+                <button
+                  type="button"
+                  onClick={fetchServerAudit}
+                  className="flex items-center gap-1 text-[#1E3A9A] hover:underline"
+                >
+                  <RefreshCw className="h-3 w-3" /> Refresh
+                </button>
+              </div>
             )}
           </div>
           {!canReadAudit ? (
-            <div className="mt-3 rounded border border-amber-200 bg-amber-50 p-3 text-[#D97706]">
+            <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[#B45309]">
               Restricted: Only SUPERVISOR or ADMIN roles may inspect the server audit log (403
               enforced on backend).
             </div>
@@ -357,10 +387,10 @@ export function SettingsPage() {
               {serverLogs.map((log) => (
                 <div
                   key={log.id}
-                  className="rounded border border-[#E2E8F0] bg-[#F7F9FC] p-2.5"
+                  className="rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-2.5"
                 >
-                  <div className="flex items-center justify-between font-mono text-[10px]">
-                    <span className="font-bold text-[#172033]">
+                  <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                    <span className="truncate font-bold text-[#172033]">
                       {log.action} · {log.actorName}
                     </span>
                     <span
@@ -371,30 +401,36 @@ export function SettingsPage() {
                       {log.outcome}
                     </span>
                   </div>
-                  <div className="mt-0.5 text-[11px] text-[#64748B]">{log.details}</div>
+                  <div className="mt-0.5 text-[11px] text-[#5B6B86]">{log.details}</div>
+                  {(log.eventId || log.requestContext?.path) && (
+                    <div className="mt-1 truncate font-mono text-[10px] text-[#8A99B2]">
+                      {log.eventId ? `Event ${log.eventId.slice(0, 8)}` : ''}
+                      {log.requestContext?.path ? ` · ${log.requestContext.method || ''} ${log.requestContext.path}` : ''}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 text-xs">
-          <h2 className="border-b border-[#E2E8F0] pb-2.5 font-display text-sm font-bold text-[#172033] uppercase">
+        <div className="pz-card p-5 text-xs">
+          <h2 className="border-b border-[#E4EEFD] pb-2.5 font-display text-sm font-bold text-[#172033] uppercase">
             Local Session Event Cache ({localAuditLogs.length})
           </h2>
           <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
             {localAuditLogs.map((log) => (
               <div
                 key={log.id}
-                className="rounded border border-[#E2E8F0] bg-[#F7F9FC] p-2.5"
+                className="rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-2.5"
               >
                 <div className="flex items-center justify-between font-mono text-[10px]">
                   <span className="font-bold text-[#172033]">
                     {log.action} · {log.actorName}
                   </span>
-                  <span className="text-[#64748B]">{log.source}</span>
+                  <span className="text-[#5B6B86]">{log.source}</span>
                 </div>
-                <div className="mt-0.5 text-[11px] text-[#64748B]">{log.details}</div>
+                <div className="mt-0.5 text-[11px] text-[#5B6B86]">{log.details}</div>
               </div>
             ))}
           </div>

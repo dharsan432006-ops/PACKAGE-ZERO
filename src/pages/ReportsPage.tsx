@@ -16,6 +16,7 @@ export function ReportsPage() {
     formation,
     protection,
     models,
+    parameters,
     activeSimulation,
     simulations,
     activeVerification,
@@ -108,9 +109,18 @@ export function ReportsPage() {
         writeLine(
           `Initial: ${activeVerification.input.initialMassG} g | Recovered: ${activeVerification.input.recoveredMassG} g | Residual: ${activeVerification.input.measuredResidualMassG} g | Unaccounted: ${activeVerification.unaccountedMassG} g (${activeVerification.massDiscrepancyPct}%)`
         );
+        if (activeVerification.uncertaintyBreakdown) {
+          const ub = activeVerification.uncertaintyBreakdown;
+          writeLine(
+            `Uncertainty Budget (NIST RSS): Instrument +/-${ub.instrumentUncertaintyG} g, Sampling +/-${ub.samplingUncertaintyG} g, Model +/-${ub.modelUncertaintyG} g, Parameter +/-${ub.parameterUncertaintyG} g -> Combined +/-${ub.combinedUncertaintyG} g`
+          );
+        }
         writeLine(`Analytical Interpretation: ${activeVerification.analyticalInterpretation}`);
       }
-      writeLine('5. Epistemic Integrity Disclaimer', 11, true);
+      writeLine('5. Parameter Provenance & Epistemic Integrity Disclaimer', 11, true);
+      writeLine(
+        `Dataset: ${DATASET_VERSION} | Documented Engine/Pathway Parameters: ${parameters.length} (${parameters.filter((p) => p.sourceType === 'LITERATURE_DERIVED').length} literature-derived, ${parameters.filter((p) => p.sourceType === 'ENGINEERING_ESTIMATE').length} engineering estimates, ${parameters.filter((p) => p.sourceType === 'ILLUSTRATIVE_ASSUMPTION').length} illustrative assumptions).`
+      );
       writeLine(
         'Absolute zero physical, chemical, informational, and energetic footprint is modeled strictly as a theoretical boundary. Reduced-order protection estimates do not substitute for 3D FEA or empirical laboratory testing.'
       );
@@ -168,7 +178,25 @@ export function ReportsPage() {
           `${activeVerification.massDiscrepancyPct}%`,
           activeVerification.input.dataOrigin,
         ]);
+        if (activeVerification.uncertaintyBreakdown) {
+          rows.push([
+            'Verification Uncertainty',
+            'Combined RSS (Instrument/Sampling/Model/Parameter)',
+            String(activeVerification.uncertaintyBreakdown.combinedUncertaintyG),
+            'g',
+            `${activeVerification.uncertaintyBreakdown.instrumentUncertaintyG}/${activeVerification.uncertaintyBreakdown.samplingUncertaintyG}/${activeVerification.uncertaintyBreakdown.modelUncertaintyG}/${activeVerification.uncertaintyBreakdown.parameterUncertaintyG}`,
+          ]);
+        }
       }
+      parameters.forEach((p) => {
+        rows.push([
+          'Parameter Provenance',
+          `${p.name} (${p.symbol})`,
+          p.value === null ? 'UNKNOWN' : String(p.value),
+          p.unit,
+          `${p.sourceType} | ${p.evidenceMaturity}`,
+        ]);
+      });
       const csv = rows
         .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
         .join('\n');
@@ -191,6 +219,7 @@ export function ReportsPage() {
         workspaceMode,
         datasetVersion: DATASET_VERSION,
         registeredModels: models,
+        parameterProvenance: parameters,
         packageConfiguration: packageConfig,
         activeMaterial,
         formationSnapshot: formation,
@@ -262,7 +291,7 @@ export function ReportsPage() {
       num: '09',
       title: 'Mass-Balance & Analytical Verification Assay',
       body: activeVerification
-        ? `${activeVerification.input.runId} (${activeVerification.input.dataOrigin}): Status ${activeVerification.status} · Initial ${activeVerification.input.initialMassG} g = Recovered ${activeVerification.input.recoveredMassG} g + Residual ${activeVerification.input.measuredResidualMassG} g + Unaccounted ${activeVerification.unaccountedMassG} g (${activeVerification.massDiscrepancyPct}% discrepancy). ${activeVerification.analyticalInterpretation}`
+        ? `${activeVerification.input.runId} (${activeVerification.input.dataOrigin}): Status ${activeVerification.status} · Initial ${activeVerification.input.initialMassG} g = Recovered ${activeVerification.input.recoveredMassG} g + Residual ${activeVerification.input.measuredResidualMassG} g + Unaccounted ${activeVerification.unaccountedMassG} g (${activeVerification.massDiscrepancyPct}% discrepancy).${activeVerification.uncertaintyBreakdown ? ` Combined σ = ±${activeVerification.uncertaintyBreakdown.combinedUncertaintyG} g (Inst ±${activeVerification.uncertaintyBreakdown.instrumentUncertaintyG}, Samp ±${activeVerification.uncertaintyBreakdown.samplingUncertaintyG}, Model ±${activeVerification.uncertaintyBreakdown.modelUncertaintyG}, Param ±${activeVerification.uncertaintyBreakdown.parameterUncertaintyG} g).` : ''} ${activeVerification.analyticalInterpretation}`
         : 'No verification record present.',
     },
     {
@@ -287,19 +316,19 @@ export function ReportsPage() {
     },
     {
       num: '14',
-      title: 'Reproducibility Manifest',
-      body: `Dataset ${DATASET_VERSION} · Models: ${models.map((m) => `${m.modelId}@${m.version}`).join(', ')} · Active Seed: ${activeSimulation?.seed ?? 'N/A'}.`,
+      title: 'Reproducibility & Parameter Provenance Manifest',
+      body: `Dataset ${DATASET_VERSION} · Models: ${models.map((m) => `${m.modelId}@${m.version}`).join(', ')} · Parameter Snapshot: ${parameters.length} documented constants (${parameters.filter((p) => p.sourceType === 'LITERATURE_DERIVED').length} literature, ${parameters.filter((p) => p.sourceType === 'ENGINEERING_ESTIMATE').length} engineering, ${parameters.filter((p) => p.sourceType === 'ILLUSTRATIVE_ASSUMPTION').length} illustrative) · Active Seed: ${activeSimulation?.seed ?? 'N/A'}.`,
     },
   ];
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D8E6FB] pb-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#172033]">
             Research Reports & Reproducibility Workspace
           </h1>
-          <p className="mt-1 text-sm text-[#64748B]">
+          <p className="mt-1 text-sm text-[#5B6B86]">
             14-section structured scientific report with PDF, CSV, and full JSON reproducibility
             bundle export.
           </p>
@@ -307,7 +336,7 @@ export function ReportsPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           {!canExport && (
-            <span className="flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-[#D97706]">
+            <span className="flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-[#B45309]">
               <Lock className="h-3.5 w-3.5" /> Export disabled for current role
             </span>
           )}
@@ -315,7 +344,7 @@ export function ReportsPage() {
             type="button"
             disabled={!canExport}
             onClick={handleExportPdf}
-            className="flex items-center gap-1.5 rounded bg-[#0891B2] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0E7490] disabled:bg-slate-300 whitespace-nowrap shrink-0"
+            className="flex items-center gap-1.5 rounded-xl bg-[#1E3A9A] px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#172E7D] disabled:bg-slate-300 whitespace-nowrap shrink-0"
           >
             <FileText className="h-3.5 w-3.5" />
             Export PDF
@@ -324,7 +353,7 @@ export function ReportsPage() {
             type="button"
             disabled={!canExport}
             onClick={handleExportCsv}
-            className="flex items-center gap-1.5 rounded border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#172033] hover:border-[#0891B2] disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="flex items-center gap-1.5 rounded-xl border border-[#D8E6FB] bg-white px-3.5 py-2 text-xs font-semibold text-[#172033] hover:border-[#1E3A9A] hover:text-[#1E3A9A] disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" />
             Export CSV
@@ -333,7 +362,7 @@ export function ReportsPage() {
             type="button"
             disabled={!canExport}
             onClick={handleExportReproducibilityJson}
-            className="flex items-center gap-1.5 rounded border border-[#2563EB] bg-blue-50 px-3 py-2 text-xs font-semibold text-[#2563EB] hover:bg-blue-100 disabled:opacity-50 whitespace-nowrap shrink-0"
+            className="flex items-center gap-1.5 rounded-xl bg-[#D8487E] px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#C2376B] disabled:opacity-50 whitespace-nowrap shrink-0"
           >
             <FileCode2 className="h-3.5 w-3.5" />
             JSON Reproducibility Bundle
@@ -342,14 +371,14 @@ export function ReportsPage() {
       </div>
 
       {exportStatus && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-[#059669]">
+        <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-[#059669]">
           <Download className="h-4 w-4" />
           {exportStatus}
         </div>
       )}
 
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-[#DC2626]">
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-[#DC2626]">
           {error}
         </div>
       )}
@@ -357,12 +386,12 @@ export function ReportsPage() {
       {/* 14-Section Technical Report Preview */}
       <div className="grid gap-4 md:grid-cols-2">
         {sections.map((sec) => (
-          <div key={sec.num} className="rounded-lg border border-[#E2E8F0] bg-white p-4 text-xs">
-            <div className="font-mono text-[11px] font-bold text-[#0891B2]">
+          <div key={sec.num} className="pz-card p-5 text-xs">
+            <div className="font-mono text-[11px] font-bold text-[#1E3A9A]">
               SECTION {sec.num}
             </div>
             <h2 className="mt-1 font-display text-sm font-bold text-[#172033]">{sec.title}</h2>
-            <p className="mt-1.5 leading-relaxed text-[#64748B]">{sec.body}</p>
+            <p className="mt-1.5 leading-relaxed text-[#5B6B86]">{sec.body}</p>
           </div>
         ))}
       </div>

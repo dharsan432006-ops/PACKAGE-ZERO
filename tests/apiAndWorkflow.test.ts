@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { after, before, describe, it } from 'node:test';
 import { createApp } from '../server';
+import { issueDemoSessionToken } from '../src/server/rbacMiddleware';
 import {
   DEFAULT_PACKAGE_CONFIG,
   SYNTHETIC_DEMO_VERIFICATION_INPUT,
@@ -49,7 +50,7 @@ describe('PACKAGE-ZERO API Security, RBAC & End-to-End Workflow', () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
-  it('rejects unauthenticated requests & raw unsigned x-pz-roles headers with 401', async () => {
+  it('rejects unauthenticated requests, raw unsigned headers, tampered tokens, and expired tokens with 401', async () => {
     const noAuth = await requestJson('/api/engines/design-evaluate', {
       method: 'POST',
       body: { config: DEFAULT_PACKAGE_CONFIG },
@@ -60,6 +61,73 @@ describe('PACKAGE-ZERO API Security, RBAC & End-to-End Workflow', () => {
       headers: { 'x-pz-roles': 'ADMIN' },
     });
     assert.equal(spoofAttempt.status, 401);
+
+    const tampered = await requestJson('/api/audit', {
+      token: 'eyJhbGciOiJub25lIn0.invalidsig',
+    });
+    assert.equal(tampered.status, 401);
+
+    const expiredToken = issueDemoSessionToken('Expired Tester', ['ADMIN'], -1000);
+    const expiredRes = await requestJson('/api/audit', { token: expiredToken });
+    assert.equal(expiredRes.status, 401);
+  });
+
+  it('rejects invalid or empty roles in POST /api/auth/session with 400 Bad Request', async () => {
+    const invalidRole = await requestJson('/api/auth/session', {
+      method: 'POST',
+      body: { actorName: 'Spoofer', roles: ['SUPERADMIN'] },
+    });
+    assert.equal(invalidRole.status, 400);
+
+    const emptyRoles = await requestJson('/api/auth/session', {
+      method: 'POST',
+      body: { actorName: 'Empty', roles: [] },
+    });
+    assert.equal(emptyRoles.status, 400);
+  });
+
+  it('rejects unknown materialId with 400 instead of silently substituting a default material', async () => {
+    const { data: session } = await requestJson('/api/auth/session', {
+      method: 'POST',
+      body: { actorName: 'Dr. A. Mehta', roles: ['RESEARCHER', 'ENGINEER'] },
+    });
+    const token = session.token as string;
+    const badCfg = { ...DEFAULT_PACKAGE_CONFIG, materialId: 'nonexistent-material-id' };
+
+    const badDesign = await requestJson('/api/engines/design-evaluate', {
+      method: 'POST',
+      token,
+      body: { config: badCfg },
+    });
+    assert.equal(badDesign.status, 400);
+
+    const badSim = await requestJson('/api/engines/lifecycle', {
+      method: 'POST',
+      token,
+      body: { config: badCfg },
+    });
+    assert.equal(badSim.status, 400);
+
+    const badZero = await requestJson('/api/engines/zeroing', {
+      method: 'POST',
+      token,
+      body: { initialMassG: 120, materialId: 'nonexistent-material-id' },
+    });
+    assert.equal(badZero.status, 400);
+
+    const badSens = await requestJson('/api/engines/sensitivity', {
+      method: 'POST',
+      token,
+      body: { config: badCfg },
+    });
+    assert.equal(badSens.status, 400);
+
+    const badAssist = await requestJson('/api/assistant/analyze', {
+      method: 'POST',
+      token,
+      body: { question: 'Analyze', config: badCfg },
+    });
+    assert.equal(badAssist.status, 400);
   });
 
   it('enforces server-side RBAC permissions (403 for unauthorized actions)', async () => {
@@ -83,10 +151,28 @@ describe('PACKAGE-ZERO API Security, RBAC & End-to-End Workflow', () => {
     });
     assert.equal(deniedSim.status, 403);
 
+    const deniedOptimize = await requestJson('/api/engines/optimize', {
+      method: 'POST',
+      token: opSession.token,
+      body: {
+        request: {
+          config: DEFAULT_PACKAGE_CONFIG,
+          pathwayId: 'REVERSIBLE_DISASSEMBLY',
+          terminationTempC: 65,
+        },
+      },
+    });
+    assert.equal(deniedOptimize.status, 403);
+
     const deniedAudit = await requestJson('/api/audit', {
       token: opSession.token,
     });
     assert.equal(deniedAudit.status, 403);
+
+    const deniedAuditExport = await requestJson('/api/audit/export', {
+      token: opSession.token,
+    });
+    assert.equal(deniedAuditExport.status, 403);
 
     const deniedCreateExp = await requestJson('/api/experiments/authorize-action', {
       method: 'POST',
@@ -110,8 +196,8 @@ describe('PACKAGE-ZERO API Security, RBAC & End-to-End Workflow', () => {
     assert.equal(badGeom.status, 400);
   });
 
-  it('executes complete 10-step connected workflow end-to-end', async () => {
-    // 1. Health & Model Registry
+  it('executes complete connected workflow end-to-end including parameters, validation lab, optimization, and audit export', async () => {
+    // 1. Health, Model Registry & Parameter Provenance
     const health = await requestJson('/api/health');
     assert.equal(health.status, 200);
     assert.equal(health.data.computeMode, 'deterministic-typescript');
@@ -120,7 +206,11 @@ describe('PACKAGE-ZERO API Security, RBAC & End-to-End Workflow', () => {
     assert.equal(models.status, 200);
     assert.equal(models.data.models.length, 6);
 
-    // 2. Obtain signed Researcher/Supervisor/Operator session
+    const paramsRes = await requestJson('/api/parameters');
+    assert.equal(paramsRes.status, 200);
+    assert.ok(Array.isArray(paramsRes.data.allParameters) && paramsRes.data.allParameters.length >= 12);
+
+    // 2. Obtain signed Researcher/Engineer/Supervisor session
     const session = await requestJson('/api/auth/session', {
       method: 'POST',
       body: { actorName: 'Dr. A. Mehta', roles: ['RESEARCHER', 'ENGINEER', 'SUPERVISOR'] },
@@ -153,6 +243,7 @@ describe('PACKAGE-ZERO API Security, RBAC & End-to-End Workflow', () => {
     assert.equal(simRes.status, 200);
     assert.equal(simRes.data.simulation.snapshots.length, 8);
     assert.equal(simRes.data.simulation.monteCarlo.iterations, 250);
+    assert.ok(simRes.data.simulation.parameterSnapshot);
 
     // 5. Compare Zeroing Pathways
     const zeroRes = await requestJson('/api/engines/zeroing', {
@@ -168,7 +259,7 @@ describe('PACKAGE-ZERO API Security, RBAC & End-to-End Workflow', () => {
     assert.equal(zeroRes.status, 200);
     assert.equal(zeroRes.data.pathways.length, 6);
 
-    // 6. Sensitivity Analysis
+    // 6. Sensitivity Analysis, Model Validation Lab, & Multi-Parameter Optimization
     const sensRes = await requestJson('/api/engines/sensitivity', {
       method: 'POST',
       token,
@@ -182,6 +273,49 @@ describe('PACKAGE-ZERO API Security, RBAC & End-to-End Workflow', () => {
     assert.equal(sensRes.status, 200);
     assert.equal(sensRes.data.sensitivity.rankedParameters.length, 5);
 
+    const valLabRes = await requestJson('/api/engines/validate-model', {
+      method: 'POST',
+      token,
+      body: {
+        request: {
+          datasetName: 'API Validation Test',
+          modelId: 'PZ-ZERO-04',
+          dataOrigin: 'SYNTHETIC_DEMO',
+          units: 'g',
+          points: [
+            { label: '0 min', referenceValue: 120, predictedValue: 120 },
+            { label: '30 min', referenceValue: 55, predictedValue: 57 },
+            { label: '60 min', referenceValue: 24, predictedValue: 26 },
+          ],
+        },
+      },
+    });
+    assert.equal(valLabRes.status, 200);
+    assert.equal(valLabRes.data.validation.metrics.sampleCount, 3);
+    assert.ok(typeof valLabRes.data.validation.metrics.r2 === 'number');
+
+    const optRes = await requestJson('/api/engines/optimize', {
+      method: 'POST',
+      token,
+      body: {
+        request: {
+          config: { ...DEFAULT_PACKAGE_CONFIG, dropHeightCm: 25 },
+          pathwayId: 'REVERSIBLE_DISASSEMBLY',
+          terminationTempC: 65,
+          materialIds: ['mat-pva-mcc', 'mat-alginate-ca'],
+          wallMinMm: 3,
+          wallMaxMm: 7,
+          wallSteps: 3,
+          infillMin: 0.2,
+          infillMax: 0.4,
+          infillSteps: 2,
+        },
+      },
+    });
+    assert.equal(optRes.status, 200);
+    assert.equal(optRes.data.optimization.evaluatedCount, 12);
+    assert.ok(optRes.data.optimization.paretoCount > 0);
+
     // 7. Submit Verification (Synthetic 120 g failure case)
     const verRes = await requestJson('/api/engines/verification', {
       method: 'POST',
@@ -190,6 +324,7 @@ describe('PACKAGE-ZERO API Security, RBAC & End-to-End Workflow', () => {
     });
     assert.equal(verRes.status, 200);
     assert.equal(verRes.data.verification.status, 'FAILED_MASS_BALANCE');
+    assert.ok(verRes.data.verification.uncertaintyBreakdown);
 
     // 8. Query Deterministic Research Assistant
     const assistRes = await requestJson('/api/assistant/analyze', {
@@ -215,10 +350,16 @@ describe('PACKAGE-ZERO API Security, RBAC & End-to-End Workflow', () => {
     assert.equal(expAuth.status, 200);
     assert.equal(expAuth.data.authorized, true);
 
-    // 10. Confirm Server Audit Trail recorded actions & earlier 403 denials
+    // 10. Confirm Server Audit Trail & Audit Export JSON
     const auditRes = await requestJson('/api/audit', { token });
     assert.equal(auditRes.status, 200);
     assert.ok(auditRes.data.logs.some((l: any) => l.outcome === 'DENIED'));
     assert.ok(auditRes.data.logs.some((l: any) => l.action === 'REPORT_EXPORT_JSON_BUNDLE'));
+
+    const exportAuditRes = await requestJson('/api/audit/export', { token });
+    assert.equal(exportAuditRes.status, 200);
+    assert.equal(exportAuditRes.data.storageMode, 'EPHEMERAL_IN_MEMORY_APPEND_ONLY');
+    assert.ok(Array.isArray(exportAuditRes.data.entries) && exportAuditRes.data.entries.length > 0);
   });
 });
+

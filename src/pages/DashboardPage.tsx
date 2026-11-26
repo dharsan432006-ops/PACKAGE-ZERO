@@ -62,7 +62,7 @@ export function DashboardPage() {
         {
           fraction: 'Initial Mass',
           grams: latestVerification.input.initialMassG,
-          fill: '#172033',
+          fill: '#1E3A9A',
         },
         {
           fraction: 'Recovered',
@@ -72,12 +72,12 @@ export function DashboardPage() {
         {
           fraction: 'Residual',
           grams: latestVerification.input.measuredResidualMassG,
-          fill: '#D97706',
+          fill: '#F59E0B',
         },
         {
           fraction: 'Unaccounted',
           grams: Math.abs(latestVerification.unaccountedMassG),
-          fill: latestVerification.status === 'FAILED_MASS_BALANCE' ? '#DC2626' : '#0891B2',
+          fill: latestVerification.status === 'FAILED_MASS_BALANCE' ? '#DC2626' : '#4C9AFF',
         },
       ]
     : [];
@@ -103,12 +103,12 @@ export function DashboardPage() {
   return (
     <div className="mx-auto max-w-[1440px] space-y-6">
       {/* Header & Workspace Mode Notice */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D8E6FB] pb-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#172033]">
             Research Command Center
           </h1>
-          <p className="mt-1 text-sm text-[#64748B]">
+          <p className="mt-1 text-sm text-[#5B6B86]">
             Live state overview derived strictly from stored material models, simulation runs,
             experiments, and verification assays.
           </p>
@@ -122,7 +122,7 @@ export function DashboardPage() {
                 workspaceMode === 'SYNTHETIC_DEMO' ? 'CLEAN_USER' : 'SYNTHETIC_DEMO'
               )
             }
-            className="rounded border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#172033] transition-colors hover:border-[#0891B2] hover:text-[#0891B2] whitespace-nowrap shrink-0"
+            className="rounded-xl border border-[#D8E6FB] bg-white px-3.5 py-2 text-xs font-semibold text-[#172033] shadow-xs transition-colors hover:border-[#1E3A9A] hover:text-[#1E3A9A] whitespace-nowrap shrink-0"
           >
             {workspaceMode === 'SYNTHETIC_DEMO'
               ? 'Switch to Clean Research Workspace'
@@ -131,7 +131,7 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={() => navigate('/designer')}
-            className="flex items-center gap-1.5 rounded bg-[#0891B2] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0E7490] whitespace-nowrap shrink-0"
+            className="flex items-center gap-1.5 rounded-xl bg-[#1E3A9A] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#172E7D] whitespace-nowrap shrink-0"
           >
             Open 3D Designer
             <ArrowUpRight className="h-3.5 w-3.5" />
@@ -140,9 +140,9 @@ export function DashboardPage() {
       </div>
 
       {workspaceMode === 'SYNTHETIC_DEMO' && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-[#172033]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-[#172033]">
           <div>
-            <span className="font-mono font-semibold text-[#D97706]">SYNTHETIC DEMO MODE:</span>{' '}
+            <span className="font-mono font-semibold text-[#B45309]">SYNTHETIC DEMO MODE:</span>{' '}
             Preloaded with the 120 g PVA/MCC failure demonstration record (112.4 g recovered, 5.8 g
             residual, 1.8 g unaccounted = 1.50% discrepancy) and 3 sample protocols. Not empirical
             laboratory output.
@@ -150,7 +150,7 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={() => navigate('/verification')}
-            className="font-semibold text-[#0891B2] hover:underline whitespace-nowrap shrink-0"
+            className="font-semibold text-[#1E3A9A] hover:underline whitespace-nowrap shrink-0"
           >
             Inspect 120 g Record →
           </button>
@@ -159,25 +159,25 @@ export function DashboardPage() {
 
       {/* Primary KPI Summary Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
-          <div className="text-xs font-medium text-[#64748B]">Active Package Design</div>
-          <div className="mt-1 truncate font-display text-base font-bold text-[#172033]">
+        <div className="rounded-2xl bg-[#1E3A9A] p-5 text-white shadow-[0_16px_32px_-12px_rgba(30,58,154,0.42)]">
+          <div className="text-xs font-medium text-[#CBD8FA]">Active Package Design</div>
+          <div className="mt-1 truncate font-display text-base font-bold text-white">
             {packageConfig.name}
           </div>
-          <div className="mt-1.5 font-mono text-xs text-[#0891B2] tabular-nums">
+          <div className="mt-1.5 font-mono text-xs text-[#FDE047] tabular-nums">
             {formation ? `${formation.totalPackageMassG} g` : 'Evaluating...'} ·{' '}
             {activeMaterial.id}
           </div>
-          <div className="mt-1 text-xs text-[#64748B]">
+          <div className="mt-1 text-xs text-[#CBD8FA]">
             Protection:{' '}
-            <span className="font-semibold text-[#172033]">
+            <span className="font-semibold text-white">
               {protection ? protection.overallStatus.replace(/_/g, ' ') : '—'}
             </span>
           </div>
         </div>
 
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
-          <div className="text-xs font-medium text-[#64748B]">Latest Verification Assay</div>
+        <div className="pz-card p-5">
+          <div className="text-xs font-medium text-[#5B6B86]">Latest Verification Assay</div>
           <div className="mt-1 font-mono text-lg font-bold text-[#172033] tabular-nums">
             {latestVerification ? latestVerification.input.runId : 'None Recorded'}
           </div>
@@ -192,32 +192,32 @@ export function DashboardPage() {
           >
             {latestVerification ? latestVerification.status : 'Awaiting assay'}
           </div>
-          <div className="mt-1 text-xs text-[#64748B]">
+          <div className="mt-1 text-xs text-[#5B6B86]">
             {latestVerification
               ? `Discrepancy ${latestVerification.massDiscrepancyPct}% · ${latestVerification.input.dataOrigin}`
               : 'Submit run in Verification Lab'}
           </div>
         </div>
 
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
-          <div className="text-xs font-medium text-[#64748B]">Stored Simulations</div>
+        <div className="pz-card p-5">
+          <div className="text-xs font-medium text-[#5B6B86]">Stored Simulations</div>
           <div className="mt-1 font-mono text-2xl font-bold text-[#172033] tabular-nums">
             {simulations.length}
           </div>
-          <div className="mt-1 text-xs text-[#64748B]">
+          <div className="mt-1 text-xs text-[#5B6B86]">
             {simulations[0]
               ? `Latest seed ${simulations[0].seed} · Mean residual ${simulations[0].monteCarlo.residualMassStats.mean} g`
               : 'No lifecycle simulations executed yet'}
           </div>
         </div>
 
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-4">
-          <div className="text-xs font-medium text-[#64748B]">Governance & Anomalies</div>
+        <div className="pz-card p-5">
+          <div className="text-xs font-medium text-[#5B6B86]">Governance & Anomalies</div>
           <div className="mt-1 font-mono text-2xl font-bold text-[#172033] tabular-nums">
-            {pendingReviewCount} <span className="text-xs font-normal text-[#64748B]">pending</span> ·{' '}
-            {anomalyCount} <span className="text-xs font-normal text-[#64748B]">anomalies</span>
+            {pendingReviewCount} <span className="text-xs font-normal text-[#5B6B86]">pending</span> ·{' '}
+            {anomalyCount} <span className="text-xs font-normal text-[#5B6B86]">anomalies</span>
           </div>
-          <div className="mt-1 text-xs text-[#64748B]">
+          <div className="mt-1 text-xs text-[#5B6B86]">
             {notifications.length} active workspace alert{notifications.length === 1 ? '' : 's'}
           </div>
         </div>
@@ -226,13 +226,13 @@ export function DashboardPage() {
       {/* Real Data Charts Grid */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Chart 1: Latest Verification Mass Balance */}
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
+        <div className="pz-card min-w-0 p-5">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-base font-bold text-[#172033]">
                 Mass-Balance Conservation Breakdown
               </h2>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[#5B6B86]">
                 {latestVerification
                   ? `${latestVerification.input.runId} (${latestVerification.input.dataOrigin})`
                   : 'No verification record present'}
@@ -241,27 +241,28 @@ export function DashboardPage() {
             <button
               type="button"
               onClick={() => navigate('/verification')}
-              className="text-xs font-semibold text-[#0891B2] hover:underline whitespace-nowrap shrink-0"
+              className="text-xs font-semibold text-[#1E3A9A] hover:underline whitespace-nowrap shrink-0"
             >
               Verification Lab →
             </button>
           </div>
 
-          <div className="mt-4 h-60 w-full">
+          <div className="mt-4 h-60 w-full min-w-0">
             {massBalanceData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={massBalanceData} margin={{ top: 10, right: 16, left: 0, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="fraction" tick={{ fill: '#64748B', fontSize: 11 }} />
-                  <YAxis tick={{ fill: '#64748B', fontSize: 11 }} unit=" g" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E4EEFD" />
+                  <XAxis dataKey="fraction" tick={{ fill: '#5B6B86', fontSize: 11 }} />
+                  <YAxis tick={{ fill: '#5B6B86', fontSize: 11 }} unit=" g" />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: '#FFFFFF',
-                      borderColor: '#E2E8F0',
+                      borderColor: '#D8E6FB',
+                      borderRadius: '12px',
                       fontSize: '12px',
                     }}
                   />
-                  <Bar dataKey="grams" name="Mass (g)" radius={[4, 4, 0, 0]}>
+                  <Bar dataKey="grams" name="Mass (g)" radius={[6, 6, 0, 0]}>
                     {massBalanceData.map((entry, idx) => (
                       <Cell key={`cell-${idx}`} fill={entry.fill} />
                     ))}
@@ -269,15 +270,15 @@ export function DashboardPage() {
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex h-full flex-col items-center justify-center rounded border border-dashed border-[#E2E8F0] bg-[#F7F9FC] p-6 text-center">
-                <Scale className="mb-2 h-7 w-7 text-[#94A3B8]" />
-                <p className="text-xs text-[#64748B]">
+              <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-[#D8E6FB] bg-[#F2F7FF] p-6 text-center">
+                <Scale className="mb-2 h-7 w-7 text-[#8A99B2]" />
+                <p className="text-xs text-[#5B6B86]">
                   No verification assays recorded in this workspace.
                 </p>
                 <button
                   type="button"
                   onClick={() => navigate('/verification')}
-                  className="mt-2 rounded border border-[#0891B2] px-3 py-1 text-xs font-semibold text-[#0891B2] hover:bg-cyan-50"
+                  className="mt-2 rounded-xl border border-[#1E3A9A] px-3 py-1.5 text-xs font-semibold text-[#1E3A9A] hover:bg-[#EEF4FF]"
                 >
                   Run First Verification
                 </button>
@@ -287,95 +288,97 @@ export function DashboardPage() {
         </div>
 
         {/* Chart 2: Polymer Structural Modulus Comparison */}
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
+        <div className="pz-card min-w-0 p-5">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-base font-bold text-[#172033]">
                 Polymer Modulus Comparison (MPa)
               </h2>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[#5B6B86]">
                 Literature structural polymers with numeric Young&apos;s modulus (excludes null)
               </p>
             </div>
             <button
               type="button"
               onClick={() => navigate('/materials')}
-              className="text-xs font-semibold text-[#0891B2] hover:underline whitespace-nowrap shrink-0"
+              className="text-xs font-semibold text-[#1E3A9A] hover:underline whitespace-nowrap shrink-0"
             >
               Material Lab →
             </button>
           </div>
 
-          <div className="mt-4 h-60 w-full">
+          <div className="mt-4 h-60 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={materialChartData} margin={{ top: 10, right: 16, left: 0, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="name" tick={{ fill: '#64748B', fontSize: 10 }} />
-                <YAxis tick={{ fill: '#64748B', fontSize: 11 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E4EEFD" />
+                <XAxis dataKey="name" tick={{ fill: '#5B6B86', fontSize: 10 }} />
+                <YAxis tick={{ fill: '#5B6B86', fontSize: 11 }} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#FFFFFF',
-                    borderColor: '#E2E8F0',
+                    borderColor: '#D8E6FB',
+                    borderRadius: '12px',
                     fontSize: '12px',
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px' }} />
-                <Bar dataKey="modulusMPa" name="Young's Modulus (MPa)" fill="#0891B2" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="yieldMPa" name="Yield Strength (MPa)" fill="#2563EB" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="modulusMPa" name="Young's Modulus (MPa)" fill="#1E3A9A" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="yieldMPa" name="Yield Strength (MPa)" fill="#4C9AFF" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         {/* Chart 3: Simulation History */}
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
+        <div className="pz-card min-w-0 p-5">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-base font-bold text-[#172033]">
                 Lifecycle Simulation History
               </h2>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[#5B6B86]">
                 Final recovered vs. residual mass across executed runs
               </p>
             </div>
             <button
               type="button"
               onClick={() => navigate('/simulator')}
-              className="text-xs font-semibold text-[#0891B2] hover:underline whitespace-nowrap shrink-0"
+              className="text-xs font-semibold text-[#1E3A9A] hover:underline whitespace-nowrap shrink-0"
             >
               Simulator →
             </button>
           </div>
 
-          <div className="mt-4 h-56 w-full">
+          <div className="mt-4 h-56 w-full min-w-0">
             {simulationHistoryData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={simulationHistoryData} margin={{ top: 10, right: 16, left: 0, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                  <XAxis dataKey="run" tick={{ fill: '#64748B', fontSize: 11 }} />
-                  <YAxis tick={{ fill: '#64748B', fontSize: 11 }} unit=" g" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E4EEFD" />
+                  <XAxis dataKey="run" tick={{ fill: '#5B6B86', fontSize: 11 }} />
+                  <YAxis tick={{ fill: '#5B6B86', fontSize: 11 }} unit=" g" />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: '#FFFFFF',
-                      borderColor: '#E2E8F0',
+                      borderColor: '#D8E6FB',
+                      borderRadius: '12px',
                       fontSize: '12px',
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: '11px' }} />
-                  <Line type="monotone" dataKey="recoveredG" name="Recovered (g)" stroke="#059669" strokeWidth={2} />
-                  <Line type="monotone" dataKey="residualG" name="Residual (g)" stroke="#D97706" strokeWidth={2} />
+                  <Line type="monotone" dataKey="recoveredG" name="Recovered (g)" stroke="#1E3A9A" strokeWidth={2.5} />
+                  <Line type="monotone" dataKey="residualG" name="Residual (g)" stroke="#F59E0B" strokeWidth={2.5} />
                 </LineChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex h-full flex-col items-center justify-center rounded border border-dashed border-[#E2E8F0] bg-[#F7F9FC] p-6 text-center">
-                <Activity className="mb-2 h-7 w-7 text-[#94A3B8]" />
-                <p className="text-xs text-[#64748B]">
+              <div className="flex h-full flex-col items-center justify-center rounded-xl border border-dashed border-[#D8E6FB] bg-[#F2F7FF] p-6 text-center">
+                <Activity className="mb-2 h-7 w-7 text-[#8A99B2]" />
+                <p className="text-xs text-[#5B6B86]">
                   No lifecycle simulations executed in this session yet.
                 </p>
                 <button
                   type="button"
                   onClick={() => navigate('/simulator')}
-                  className="mt-2 flex items-center gap-1 rounded bg-[#0891B2] px-3 py-1 text-xs font-semibold text-white hover:bg-[#0E7490]"
+                  className="mt-2 flex items-center gap-1 rounded-xl bg-[#1E3A9A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#172E7D]"
                 >
                   <Play className="h-3 w-3" />
                   Launch Lifecycle Simulator
@@ -386,32 +389,32 @@ export function DashboardPage() {
         </div>
 
         {/* Chart 4: Verification Status Ledger + Model Validation */}
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
+        <div className="pz-card p-5">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-base font-bold text-[#172033]">
                 Registered Model Validation & Verification Counts
               </h2>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[#5B6B86]">
                 Current model epistemic calibration status across {models.length} engines
               </p>
             </div>
-            <Database className="h-4 w-4 text-[#64748B]" />
+            <Database className="h-4 w-4 text-[#1E3A9A]" />
           </div>
 
           <div className="mt-3 space-y-2">
             {models.map((mod) => (
               <div
                 key={mod.modelId}
-                className="flex items-center justify-between gap-3 rounded border border-[#E2E8F0] bg-[#F7F9FC] px-3 py-2 text-xs"
+                className="flex items-center justify-between gap-3 rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] px-3.5 py-2 text-xs"
               >
                 <div className="min-w-0">
                   <div className="truncate font-semibold text-[#172033]">
-                    <span className="font-mono text-[#0891B2]">{mod.modelId}</span> ·{' '}
+                    <span className="font-mono text-[#1E3A9A]">{mod.modelId}</span> ·{' '}
                     {mod.modelName}
                   </div>
                 </div>
-                <span className="shrink-0 font-mono text-[11px] font-medium text-[#64748B]">
+                <span className="shrink-0 font-mono text-[11px] font-medium text-[#5B6B86]">
                   {mod.validationStatus.replace(/_/g, ' ')}
                 </span>
               </div>
@@ -419,7 +422,7 @@ export function DashboardPage() {
           </div>
 
           {verificationStatusData.length > 0 && (
-            <div className="mt-3 border-t border-[#E2E8F0] pt-3 text-xs text-[#64748B]">
+            <div className="mt-3 border-t border-[#E4EEFD] pt-3 text-xs text-[#5B6B86]">
               Stored Verification Outcomes:{' '}
               {verificationStatusData.map((d) => `${d.status}: ${d.count}`).join(' · ')}
             </div>
@@ -428,7 +431,7 @@ export function DashboardPage() {
       </div>
 
       {/* Stored Experiment & Anomaly Queue */}
-      <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
+      <div className="pz-card p-5">
         <div className="flex items-center justify-between gap-4">
           <h2 className="font-display text-base font-bold text-[#172033]">
             Experiment Protocols & Anomaly Queue
@@ -436,19 +439,19 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={() => navigate('/experiments')}
-            className="text-xs font-semibold text-[#0891B2] hover:underline whitespace-nowrap shrink-0"
+            className="text-xs font-semibold text-[#1E3A9A] hover:underline whitespace-nowrap shrink-0"
           >
             Open Experiments Lab →
           </button>
         </div>
 
         {experiments.length === 0 ? (
-          <div className="mt-4 rounded border border-dashed border-[#E2E8F0] bg-[#F7F9FC] p-6 text-center text-xs text-[#64748B]">
+          <div className="mt-4 rounded-xl border border-dashed border-[#D8E6FB] bg-[#F2F7FF] p-6 text-center text-xs text-[#5B6B86]">
             Clean workspace: no experiment protocols created yet. Create a hypothesis in the
             Experiments module.
           </div>
         ) : (
-          <div className="mt-4 divide-y divide-[#E2E8F0]">
+          <div className="mt-4 divide-y divide-[#E4EEFD]">
             {experiments.map((exp) => {
               const hasAnom = exp.measurements.some((m) => m.anomalyFlagged);
               return (
@@ -465,12 +468,12 @@ export function DashboardPage() {
                       )}
                       <span className="truncate font-semibold text-[#172033]">{exp.title}</span>
                     </div>
-                    <div className="mt-0.5 text-[#64748B]">
+                    <div className="mt-0.5 text-[#5B6B86]">
                       {exp.dataOrigin} · {exp.measurements.length} measurement(s) · Material{' '}
                       {exp.materialId}
                     </div>
                   </div>
-                  <div className="font-mono text-[11px] font-semibold text-[#0891B2] shrink-0">
+                  <div className="font-mono text-[11px] font-semibold text-[#1E3A9A] shrink-0">
                     {exp.status}
                   </div>
                 </div>

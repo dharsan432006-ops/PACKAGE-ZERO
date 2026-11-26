@@ -8,6 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { SCIENTIFIC_MODEL_REGISTRY } from '../shared/modelRegistry';
+import { getAllParameterProvenance } from '../shared/parameterProvenance';
 import { getEffectivePermissions, hasPermission, type Permission } from '../shared/rbac';
 import {
   DEFAULT_PACKAGE_CONFIG,
@@ -26,6 +27,7 @@ import type {
   ModelCalculationMetadata,
   PackageConfiguration,
   ProtectionResult,
+  ScientificParameter,
   UserRole,
   VerificationResult,
 } from '../shared/types';
@@ -148,6 +150,7 @@ interface WorkspaceContextValue {
   materials: MaterialCandidate[];
   addCustomMaterial: (mat: MaterialCandidate) => void;
   models: ModelCalculationMetadata[];
+  parameters: ScientificParameter[];
   packageConfig: PackageConfiguration;
   setPackageConfig: React.Dispatch<React.SetStateAction<PackageConfiguration>>;
   activeMaterial: MaterialCandidate;
@@ -203,6 +206,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [protection, setProtection] = useState<ProtectionResult | null>(null);
   const [designError, setDesignError] = useState<string | null>(null);
   const [models, setModels] = useState<ModelCalculationMetadata[]>(SCIENTIFIC_MODEL_REGISTRY);
+  const [parameters, setParameters] = useState<ScientificParameter[]>(getAllParameterProvenance);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [assistantData, setAssistantData] = useState<AssistantAnalysisResponse | null>(null);
 
@@ -262,7 +266,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     };
   }, [state.actorName, state.activeRoles, issueSession]);
 
-  // Load scientific model registry once
+  // Load scientific model registry and parameter provenance once
   useEffect(() => {
     fetch('/api/models')
       .then((r) => (r.ok ? r.json() : null))
@@ -273,6 +277,17 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {
         // Keep bundled registry fallback
+      });
+
+    fetch('/api/parameters')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { allParameters?: ScientificParameter[] } | null) => {
+        if (data?.allParameters && Array.isArray(data.allParameters)) {
+          setParameters(data.allParameters);
+        }
+      })
+      .catch(() => {
+        // Keep bundled parameter provenance fallback
       });
   }, []);
 
@@ -615,6 +630,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     materials,
     addCustomMaterial,
     models,
+    parameters,
     packageConfig: state.packageConfig,
     setPackageConfig,
     activeMaterial,

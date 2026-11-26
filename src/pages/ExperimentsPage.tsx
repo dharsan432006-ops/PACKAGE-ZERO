@@ -229,12 +229,12 @@ export function ExperimentsPage() {
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D8E6FB] pb-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#172033]">
             Experiments, Hypothesis Manager & Lab Comparison
           </h1>
-          <p className="mt-1 text-sm text-[#64748B]">
+          <p className="mt-1 text-sm text-[#5B6B86]">
             Design falsifiable protocols, attach simulation predictions, log gravimetric measurements,
             and compare experimental vs. simulated residuals.
           </p>
@@ -244,20 +244,20 @@ export function ExperimentsPage() {
           <button
             type="button"
             onClick={() => setShowCreate((v) => !v)}
-            className="flex items-center gap-1.5 rounded bg-[#0891B2] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#0E7490] whitespace-nowrap shrink-0"
+            className="flex items-center gap-1.5 rounded-xl bg-[#1E3A9A] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#172E7D] whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             New Hypothesis & Protocol
           </button>
         ) : (
-          <div className="flex items-center gap-1.5 rounded border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-[#D97706]">
+          <div className="flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-[#D97706]">
             <Lock className="h-3.5 w-3.5" /> Protocol creation restricted
           </div>
         )}
       </div>
 
       {actionError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-[#DC2626]">
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-[#DC2626]">
           {actionError}
         </div>
       )}
@@ -265,7 +265,7 @@ export function ExperimentsPage() {
       {showCreate && canCreate && (
         <form
           onSubmit={handleCreateProtocol}
-          className="space-y-3 rounded-lg border border-cyan-200 bg-white p-5 text-xs"
+          className="pz-card space-y-3 p-5 text-xs"
         >
           <div className="font-display text-sm font-bold text-[#172033]">
             Author Falsifiable Research Protocol
@@ -276,12 +276,12 @@ export function ExperimentsPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Protocol Title"
-              className="rounded border border-[#E2E8F0] px-3 py-2"
+              className="rounded-xl border border-[#D8E6FB] px-3 py-2 focus:border-[#1E3A9A] focus:outline-none"
             />
             <select
               value={materialId}
               onChange={(e) => setMaterialId(e.target.value)}
-              className="rounded border border-[#E2E8F0] bg-white px-3 py-2"
+              className="rounded-xl border border-[#D8E6FB] bg-white px-3 py-2 focus:border-[#1E3A9A] focus:outline-none"
             >
               {materials.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -296,14 +296,14 @@ export function ExperimentsPage() {
             value={hypothesis}
             onChange={(e) => setHypothesis(e.target.value)}
             placeholder="Testable scientific hypothesis (with quantitative failure threshold)..."
-            className="w-full rounded border border-[#E2E8F0] p-2.5"
+            className="w-full rounded-xl border border-[#D8E6FB] p-2.5 focus:border-[#1E3A9A] focus:outline-none"
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-4">
               <select
                 value={attachedSimId}
                 onChange={(e) => setAttachedSimId(e.target.value)}
-                className="rounded border border-[#E2E8F0] bg-white px-2.5 py-1.5"
+                className="rounded-xl border border-[#D8E6FB] bg-white px-2.5 py-1.5 focus:border-[#1E3A9A] focus:outline-none"
               >
                 <option value="">Attach Simulation Run (optional)</option>
                 {simulations.map((s) => (
@@ -317,14 +317,14 @@ export function ExperimentsPage() {
                   type="checkbox"
                   checked={isConfidential}
                   onChange={(e) => setIsConfidential(e.target.checked)}
-                  className="accent-[#0891B2]"
+                  className="accent-[#1E3A9A]"
                 />
                 Confidential Pre-Publication Draft
               </label>
             </div>
             <button
               type="submit"
-              className="rounded bg-[#0891B2] px-4 py-2 font-semibold text-white hover:bg-[#0E7490]"
+              className="rounded-xl bg-[#1E3A9A] px-4 py-2 font-semibold text-white shadow-sm hover:bg-[#172E7D]"
             >
               Submit for Review
             </button>
@@ -334,9 +334,9 @@ export function ExperimentsPage() {
 
       <div className="grid gap-6 xl:grid-cols-12">
         {/* Left List */}
-        <div className="space-y-2.5 xl:col-span-4">
+        <div className="space-y-3 xl:col-span-4">
           {visibleExperiments.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-[#E2E8F0] bg-white p-6 text-center text-xs text-[#64748B]">
+            <div className="rounded-2xl border border-dashed border-[#D8E6FB] bg-white p-6 text-center text-xs text-[#5B6B86]">
               No visible protocols in this workspace.
             </div>
           ) : (
@@ -345,21 +345,21 @@ export function ExperimentsPage() {
                 key={exp.id}
                 type="button"
                 onClick={() => setSelectedExpId(exp.id)}
-                className={`w-full rounded-lg border p-4 text-left text-xs transition-colors ${
+                className={`w-full rounded-2xl border p-4 text-left text-xs transition-all ${
                   selectedExp?.id === exp.id
-                    ? 'border-[#0891B2] bg-cyan-50/50'
-                    : 'border-[#E2E8F0] bg-white hover:border-slate-300'
+                    ? 'border-[#1E3A9A] bg-[#EEF4FF] shadow-[0_12px_28px_-14px_rgba(30,58,154,0.22)]'
+                    : 'border-[#D8E6FB] bg-white shadow-[0_10px_24px_-14px_rgba(30,58,154,0.12)] hover:border-[#93C5FD]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                  <span className="font-semibold text-[#0891B2]">{exp.status}</span>
-                  <span className="text-[#64748B]">{exp.dataOrigin}</span>
+                  <span className="font-semibold text-[#1E3A9A]">{exp.status}</span>
+                  <span className="text-[#5B6B86]">{exp.dataOrigin}</span>
                 </div>
                 <div className="mt-1 font-display text-sm font-bold text-[#172033]">
                   {exp.title}
                 </div>
-                <div className="mt-1 line-clamp-2 text-[#64748B]">{exp.hypothesis}</div>
-                <div className="mt-2 font-mono text-[10px] text-[#64748B]">
+                <div className="mt-1 line-clamp-2 text-[#5B6B86]">{exp.hypothesis}</div>
+                <div className="mt-2 font-mono text-[10px] text-[#5B6B86]">
                   {exp.measurements.length} measurement(s) · {exp.createdBy}
                 </div>
               </button>
@@ -370,10 +370,10 @@ export function ExperimentsPage() {
         {/* Right Inspector */}
         {selectedExp && (
           <div className="space-y-5 xl:col-span-8">
-            <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 text-xs">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-3">
+            <div className="pz-card p-5 text-xs">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E4EEFD] pb-3">
                 <div>
-                  <div className="font-mono text-[11px] font-semibold text-[#0891B2]">
+                  <div className="font-mono text-[11px] font-semibold text-[#1E3A9A]">
                     {selectedExp.id} · {selectedExp.status} · {selectedExp.dataOrigin}
                   </div>
                   <h2 className="mt-1 font-display text-lg font-bold text-[#172033]">
@@ -386,7 +386,7 @@ export function ExperimentsPage() {
                     <button
                       type="button"
                       onClick={() => handleSupervisorDecision('APPROVED')}
-                      className="flex items-center gap-1 rounded bg-[#059669] px-3 py-1.5 font-semibold text-white hover:bg-emerald-700"
+                      className="flex items-center gap-1 rounded-xl bg-[#059669] px-3 py-1.5 font-semibold text-white hover:bg-emerald-700"
                     >
                       <ShieldCheck className="h-3.5 w-3.5" />
                       Approve Protocol
@@ -394,7 +394,7 @@ export function ExperimentsPage() {
                     <button
                       type="button"
                       onClick={() => handleSupervisorDecision('REJECTED')}
-                      className="rounded border border-red-200 px-3 py-1.5 font-semibold text-[#DC2626] hover:bg-red-50"
+                      className="rounded-xl border border-red-200 px-3 py-1.5 font-semibold text-[#DC2626] hover:bg-red-50"
                     >
                       Reject
                     </button>
@@ -405,7 +405,7 @@ export function ExperimentsPage() {
               <div className="mt-3 space-y-2">
                 <div>
                   <strong className="text-[#172033]">Hypothesis:</strong>{' '}
-                  <span className="text-[#64748B]">{selectedExp.hypothesis}</span>
+                  <span className="text-[#5B6B86]">{selectedExp.hypothesis}</span>
                 </div>
                 <div>
                   <strong className="text-[#172033]">Failure Criteria:</strong>{' '}
@@ -414,13 +414,13 @@ export function ExperimentsPage() {
                 {selectedExp.attachedSimulationId && (
                   <div>
                     <strong className="text-[#172033]">Attached Simulation:</strong>{' '}
-                    <span className="font-mono text-[#0891B2]">
+                    <span className="font-mono text-[#1E3A9A]">
                       {selectedExp.attachedSimulationId}
                     </span>
                   </div>
                 )}
                 {selectedExp.contradictoryEvidence && (
-                  <div className="rounded border border-red-200 bg-red-50 p-2.5 text-[#DC2626]">
+                  <div className="rounded-xl border border-red-200 bg-red-50 p-2.5 text-[#DC2626]">
                     <strong>Contradictory Evidence Logged:</strong>{' '}
                     {selectedExp.contradictoryEvidence}
                   </div>
@@ -429,17 +429,17 @@ export function ExperimentsPage() {
 
               {/* Record Contradictory Evidence */}
               {can('experiment:edit_protocol') && (
-                <div className="mt-4 flex items-center gap-2 border-t border-[#E2E8F0] pt-3">
+                <div className="mt-4 flex items-center gap-2 border-t border-[#E4EEFD] pt-3">
                   <input
                     value={contraText}
                     onChange={(e) => setContraText(e.target.value)}
                     placeholder="Document contradictory evidence or disconfirming observation..."
-                    className="min-w-0 flex-1 rounded border border-[#E2E8F0] px-2.5 py-1.5 text-xs"
+                    className="min-w-0 flex-1 rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 text-xs focus:border-[#1E3A9A] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleSaveContradiction}
-                    className="rounded border border-[#E2E8F0] px-3 py-1.5 font-semibold text-[#172033] hover:border-[#0891B2] whitespace-nowrap shrink-0"
+                    className="rounded-xl border border-[#D8E6FB] px-3 py-1.5 font-semibold text-[#1E3A9A] hover:border-[#1E3A9A] hover:bg-[#EEF4FF] whitespace-nowrap shrink-0"
                   >
                     Log Contradiction
                   </button>
@@ -449,32 +449,32 @@ export function ExperimentsPage() {
 
             {/* Experimental vs Simulated Comparison Chart */}
             {pairedStats && (
-              <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
+              <div className="pz-card min-w-0 p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="font-display text-base font-bold text-[#172033]">
                       Experimental vs. Simulated Residual Comparison
                     </h3>
-                    <p className="text-xs text-[#64748B]">
+                    <p className="text-xs text-[#5B6B86]">
                       Paired comparison across {pairedStats.count} recorded sample(s) with
                       simulation prediction.
                     </p>
                   </div>
                   <div className="font-mono text-xs tabular-nums">
-                    MAE: <strong className="text-[#0891B2]">{pairedStats.mae} g</strong> · RMSE:{' '}
-                    <strong className="text-[#2563EB]">{pairedStats.rmse} g</strong>
+                    MAE: <strong className="text-[#1E3A9A]">{pairedStats.mae} g</strong> · RMSE:{' '}
+                    <strong className="text-[#4C9AFF]">{pairedStats.rmse} g</strong>
                   </div>
                 </div>
-                <div className="mt-3 h-52 w-full">
+                <div className="mt-3 h-52 w-full min-w-0">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={pairedStats.chartData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                      <XAxis dataKey="sample" tick={{ fill: '#64748B', fontSize: 11 }} />
-                      <YAxis unit=" g" tick={{ fill: '#64748B', fontSize: 11 }} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E4EEFD" />
+                      <XAxis dataKey="sample" tick={{ fill: '#5B6B86', fontSize: 11 }} />
+                      <YAxis unit=" g" tick={{ fill: '#5B6B86', fontSize: 11 }} />
                       <Tooltip />
                       <Legend wrapperStyle={{ fontSize: '11px' }} />
-                      <Bar dataKey="measuredG" name="Measured Residual (g)" fill="#0891B2" />
-                      <Bar dataKey="simulatedG" name="Simulated Residual (g)" fill="#94A3B8" />
+                      <Bar dataKey="measuredG" name="Measured Residual (g)" fill="#1E3A9A" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="simulatedG" name="Simulated Residual (g)" fill="#4C9AFF" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -485,7 +485,7 @@ export function ExperimentsPage() {
             {canRecord && (
               <form
                 onSubmit={handleRecordMeasurement}
-                className="space-y-3 rounded-lg border border-[#E2E8F0] bg-white p-5 text-xs"
+                className="pz-card space-y-3 p-5 text-xs"
               >
                 <div className="font-display text-sm font-bold text-[#172033] uppercase">
                   Log Laboratory Measurement
@@ -496,12 +496,12 @@ export function ExperimentsPage() {
                     value={sampleCode}
                     onChange={(e) => setSampleCode(e.target.value)}
                     placeholder="Sample code"
-                    className="rounded border border-[#E2E8F0] px-2.5 py-1.5 font-mono"
+                    className="rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
                   />
                   <select
                     value={measOrigin}
                     onChange={(e) => setMeasOrigin(e.target.value as DataOrigin)}
-                    className="rounded border border-[#E2E8F0] bg-white px-2.5 py-1.5"
+                    className="rounded-xl border border-[#D8E6FB] bg-white px-2.5 py-1.5 focus:border-[#1E3A9A] focus:outline-none"
                   >
                     <option value="MEASURED_LAB">MEASURED LAB</option>
                     <option value="SYNTHETIC_DEMO">SYNTHETIC DEMO</option>
@@ -512,7 +512,7 @@ export function ExperimentsPage() {
                     value={tempC}
                     onChange={(e) => setTempC(e.target.value)}
                     placeholder="Temp °C"
-                    className="rounded border border-[#E2E8F0] px-2.5 py-1.5 font-mono"
+                    className="rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
                   />
                   <input
                     type="number"
@@ -520,7 +520,7 @@ export function ExperimentsPage() {
                     value={rhPct}
                     onChange={(e) => setRhPct(e.target.value)}
                     placeholder="% RH"
-                    className="rounded border border-[#E2E8F0] px-2.5 py-1.5 font-mono"
+                    className="rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
                   />
                 </div>
                 <div className="grid gap-2.5 sm:grid-cols-4">
@@ -531,7 +531,7 @@ export function ExperimentsPage() {
                     value={mInit}
                     onChange={(e) => setMInit(e.target.value)}
                     placeholder="Initial (g)"
-                    className="rounded border border-[#E2E8F0] px-2.5 py-1.5 font-mono"
+                    className="rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
                   />
                   <input
                     type="number"
@@ -540,7 +540,7 @@ export function ExperimentsPage() {
                     value={mRec}
                     onChange={(e) => setMRec(e.target.value)}
                     placeholder="Recovered (g)"
-                    className="rounded border border-[#E2E8F0] px-2.5 py-1.5 font-mono"
+                    className="rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
                   />
                   <input
                     type="number"
@@ -549,7 +549,7 @@ export function ExperimentsPage() {
                     value={mRes}
                     onChange={(e) => setMRes(e.target.value)}
                     placeholder="Measured Residual (g)"
-                    className="rounded border border-[#E2E8F0] px-2.5 py-1.5 font-mono"
+                    className="rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
                   />
                   <input
                     type="number"
@@ -557,7 +557,7 @@ export function ExperimentsPage() {
                     value={simPredRes}
                     onChange={(e) => setSimPredRes(e.target.value)}
                     placeholder="Sim. Predicted (g, opt)"
-                    className="rounded border border-[#E2E8F0] px-2.5 py-1.5 font-mono"
+                    className="rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
@@ -565,7 +565,7 @@ export function ExperimentsPage() {
                     value={instrument}
                     onChange={(e) => setInstrument(e.target.value)}
                     placeholder="Instrument"
-                    className="min-w-[200px] flex-1 rounded border border-[#E2E8F0] px-2.5 py-1.5"
+                    className="min-w-[200px] flex-1 rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 focus:border-[#1E3A9A] focus:outline-none"
                   />
                   <label className="flex items-center gap-1.5 font-medium text-[#D97706]">
                     <input
@@ -578,7 +578,7 @@ export function ExperimentsPage() {
                   </label>
                   <button
                     type="submit"
-                    className="rounded bg-[#0891B2] px-4 py-1.5 font-semibold text-white hover:bg-[#0E7490]"
+                    className="rounded-xl bg-[#1E3A9A] px-4 py-1.5 font-semibold text-white shadow-sm hover:bg-[#172E7D]"
                   >
                     Record Sample
                   </button>
@@ -588,20 +588,20 @@ export function ExperimentsPage() {
                     value={anomalyNotes}
                     onChange={(e) => setAnomalyNotes(e.target.value)}
                     placeholder="Describe observed experimental anomaly..."
-                    className="w-full rounded border border-amber-300 bg-amber-50 px-2.5 py-1.5"
+                    className="w-full rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1.5"
                   />
                 )}
               </form>
             )}
 
             {/* Recorded Measurements List */}
-            <div className="rounded-lg border border-[#E2E8F0] bg-white p-5 text-xs">
+            <div className="pz-card p-5 text-xs">
               <h3 className="font-display text-sm font-bold text-[#172033] uppercase">
                 Recorded Measurements ({selectedExp.measurements.length})
               </h3>
-              <div className="mt-3 divide-y divide-[#E2E8F0]">
+              <div className="mt-3 divide-y divide-[#E4EEFD]">
                 {selectedExp.measurements.length === 0 ? (
-                  <div className="py-4 text-[#64748B]">No measurements logged yet.</div>
+                  <div className="py-4 text-[#5B6B86]">No measurements logged yet.</div>
                 ) : (
                   selectedExp.measurements.map((m) => (
                     <div key={m.id} className="py-3">
@@ -613,11 +613,11 @@ export function ExperimentsPage() {
                             <CheckCircle2 className="h-3.5 w-3.5 text-[#059669]" />
                           )}
                           <span>{m.sampleCode}</span>
-                          <span className="text-[10px] font-normal text-[#64748B]">
+                          <span className="text-[10px] font-normal text-[#5B6B86]">
                             ({m.dataOrigin})
                           </span>
                         </div>
-                        <div className="font-mono text-[11px] text-[#64748B] tabular-nums">
+                        <div className="font-mono text-[11px] text-[#5B6B86] tabular-nums">
                           m₀ {m.initialMassG} g · Rec {m.recoveredMassG} g · Res{' '}
                           {m.measuredResidualMassG} g
                           {typeof m.simulatedPredictedResidualG === 'number'
@@ -626,7 +626,7 @@ export function ExperimentsPage() {
                         </div>
                       </div>
                       {m.anomalyNotes && (
-                        <div className="mt-1 text-[11px] text-[#64748B]">{m.anomalyNotes}</div>
+                        <div className="mt-1 text-[11px] text-[#5B6B86]">{m.anomalyNotes}</div>
                       )}
                     </div>
                   ))

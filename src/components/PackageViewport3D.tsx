@@ -159,8 +159,8 @@ export function PackageViewport3D({
     container.appendChild(canvas);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xf1f5f9);
-    scene.fog = new THREE.Fog(0xf1f5f9, 14, 34);
+    scene.background = new THREE.Color(0xeff5ff);
+    scene.fog = new THREE.Fog(0xeff5ff, 14, 34);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -753,14 +753,14 @@ export function PackageViewport3D({
   }, [explode]);
 
   return (
-    <div className="relative h-full min-h-[460px] w-full overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#F1F5F9]">
+    <div className="relative h-full min-h-[460px] w-full overflow-hidden rounded-2xl border border-[#D8E6FB] bg-[#EFF5FF] shadow-[0_12px_30px_-14px_rgba(30,58,154,0.14)]">
       {webglFallback ? (
         <div className="flex h-full min-h-[460px] flex-col items-center justify-center p-8 text-center">
-          <Layers className="mb-3 h-10 w-10 text-[#0891B2]" />
+          <Layers className="mb-3 h-10 w-10 text-[#1E3A9A]" />
           <p className="font-display text-base font-bold text-[#172033]">
             2D Parametric Cross-Section Fallback
           </p>
-          <p className="mt-1 max-w-md text-sm text-[#64748B]">
+          <p className="mt-1 max-w-md text-sm text-[#5B6B86]">
             WebGL context unavailable in this browser frame. Outer enclosure envelope:{' '}
             <span className="font-mono font-semibold text-[#172033]">
               {(config.cargoLengthMm + 24 + config.wallThicknessMm * 2).toFixed(1)} ×{' '}
@@ -777,15 +777,15 @@ export function PackageViewport3D({
       )}
 
       {/* Non-occluding Top-Left Laboratory Readout */}
-      <div className="pointer-events-none absolute top-3 left-3 z-10 rounded-md border border-[#E2E8F0] bg-white/95 px-3 py-2 shadow-xs">
-        <div className="text-[10px] font-semibold tracking-wider text-[#64748B] uppercase">
+      <div className="pointer-events-none absolute top-3 left-3 z-10 rounded-xl border border-[#D8E6FB] bg-white/95 px-3 py-2 shadow-xs">
+        <div className="text-[10px] font-semibold tracking-wider text-[#5B6B86] uppercase">
           3D Parametric Package Assembly
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-xs text-[#172033] tabular-nums">
           <span>{material.polymerClass}</span>
-          <span className="text-[#CBD5E1]">·</span>
+          <span className="text-[#CBD8F5]">·</span>
           <span>Wall {config.wallThicknessMm.toFixed(1)} mm</span>
-          <span className="text-[#CBD5E1]">·</span>
+          <span className="text-[#CBD8F5]">·</span>
           <span>Infill {Math.round(config.infillFraction * 100)}%</span>
         </div>
         {overlayMode !== 'material' && (
@@ -796,16 +796,16 @@ export function PackageViewport3D({
       </div>
 
       {/* Top-Right Camera Projection Switch */}
-      <div className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-white p-0.5 shadow-xs">
+      <div className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-xl border border-[#D8E6FB] bg-white p-0.5 shadow-xs">
         {(['perspective', 'orthographic'] as CameraMode[]).map((cm) => (
           <button
             key={cm}
             type="button"
             onClick={() => handleToggleCameraMode(cm)}
-            className={`rounded px-2 py-1 text-[11px] font-medium capitalize transition-colors whitespace-nowrap shrink-0 ${
+            className={`rounded-lg px-2.5 py-1 text-[11px] font-medium capitalize transition-colors whitespace-nowrap shrink-0 ${
               cameraMode === cm
-                ? 'bg-cyan-50 font-semibold text-[#0891B2]'
-                : 'text-[#64748B] hover:text-[#172033]'
+                ? 'bg-[#EEF4FF] font-semibold text-[#1E3A9A]'
+                : 'text-[#5B6B86] hover:text-[#172033]'
             }`}
           >
             {cm === 'perspective' ? 'Persp' : 'Ortho'}
@@ -818,7 +818,7 @@ export function PackageViewport3D({
         <button
           type="button"
           onClick={() => setDockCollapsed((v) => !v)}
-          className="mb-1 flex items-center gap-1.5 rounded-t border border-b-0 border-[#E2E8F0] bg-white px-3 py-1 text-xs font-medium text-[#64748B] shadow-xs transition-colors hover:text-[#0891B2] whitespace-nowrap shrink-0"
+          className="mb-1 flex items-center gap-1.5 rounded-t-xl border border-b-0 border-[#D8E6FB] bg-white px-3 py-1 text-xs font-medium text-[#5B6B86] shadow-xs transition-colors hover:text-[#1E3A9A] whitespace-nowrap shrink-0"
         >
           {dockCollapsed ? (
             <ChevronUp className="h-3.5 w-3.5" />
@@ -829,7 +829,7 @@ export function PackageViewport3D({
         </button>
 
         {!dockCollapsed && (
-          <div className="w-full rounded-lg border border-[#E2E8F0] bg-white px-4 py-2.5 shadow-md">
+          <div className="w-full rounded-2xl border border-[#D8E6FB] bg-white px-4 py-2.5 shadow-[0_14px_28px_-12px_rgba(30,58,154,0.18)]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               {/* Exploded Slider */}
               <div className="flex min-w-[160px] flex-1 items-center gap-2.5">
@@ -849,22 +849,22 @@ export function PackageViewport3D({
                   onChange={(e) => setExplode(Number(e.target.value))}
                   className="lab-slider w-full"
                 />
-                <span className="w-9 text-right font-mono text-xs font-semibold text-[#0891B2] tabular-nums">
+                <span className="w-9 text-right font-mono text-xs font-semibold text-[#1E3A9A] tabular-nums">
                   {Math.round(explode * 100)}%
                 </span>
               </div>
 
               {/* Overlay Modes */}
-              <div className="flex items-center gap-0.5 rounded border border-[#E2E8F0] bg-[#F7F9FC] p-0.5">
+              <div className="flex items-center gap-0.5 rounded-xl border border-[#D8E6FB] bg-[#F2F7FF] p-0.5">
                 {(['material', 'stress', 'thermal', 'moisture'] as OverlayMode[]).map((mode) => (
                   <button
                     key={mode}
                     type="button"
                     onClick={() => setOverlayMode(mode)}
-                    className={`rounded px-2 py-1 text-xs font-medium capitalize transition-colors whitespace-nowrap shrink-0 ${
+                    className={`rounded-lg px-2 py-1 text-xs font-medium capitalize transition-colors whitespace-nowrap shrink-0 ${
                       overlayMode === mode
-                        ? 'bg-white font-semibold text-[#0891B2] shadow-xs'
-                        : 'text-[#64748B] hover:text-[#172033]'
+                        ? 'bg-white font-semibold text-[#1E3A9A] shadow-xs'
+                        : 'text-[#5B6B86] hover:text-[#172033]'
                     }`}
                   >
                     {mode}
@@ -877,10 +877,10 @@ export function PackageViewport3D({
                 <button
                   type="button"
                   onClick={() => setCutaway((v) => !v)}
-                  className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                     cutaway
-                      ? 'border-[#0891B2] bg-cyan-50 font-semibold text-[#0891B2]'
-                      : 'border-[#E2E8F0] text-[#64748B] hover:text-[#172033]'
+                      ? 'border-[#1E3A9A] bg-[#EEF4FF] font-semibold text-[#1E3A9A]'
+                      : 'border-[#D8E6FB] text-[#5B6B86] hover:text-[#172033]'
                   }`}
                 >
                   Cutaway
@@ -890,10 +890,10 @@ export function PackageViewport3D({
                     key={p}
                     type="button"
                     onClick={() => handleSelectPreset(p)}
-                    className={`rounded border px-2 py-1 text-xs font-medium uppercase transition-colors whitespace-nowrap shrink-0 ${
+                    className={`rounded-lg border px-2 py-1 text-xs font-medium uppercase transition-colors whitespace-nowrap shrink-0 ${
                       preset === p
-                        ? 'border-[#2563EB] bg-blue-50 font-semibold text-[#2563EB]'
-                        : 'border-[#E2E8F0] text-[#64748B] hover:text-[#172033]'
+                        ? 'border-[#1E3A9A] bg-[#1E3A9A] font-semibold text-white'
+                        : 'border-[#D8E6FB] text-[#5B6B86] hover:text-[#172033]'
                     }`}
                   >
                     {p}
@@ -906,7 +906,7 @@ export function PackageViewport3D({
                     handleSelectPreset('iso');
                   }}
                   title="Reset Camera"
-                  className="rounded border border-[#E2E8F0] p-1 text-[#64748B] transition-colors hover:text-[#172033]"
+                  className="rounded-lg border border-[#D8E6FB] p-1 text-[#5B6B86] transition-colors hover:text-[#172033]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>

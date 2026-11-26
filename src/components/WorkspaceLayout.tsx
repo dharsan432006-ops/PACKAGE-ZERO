@@ -141,15 +141,15 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F9FC] text-[#172033]">
+    <div className="flex min-h-screen flex-col bg-[#E6F1FF] text-[#172033]">
       {/* Top Research Workspace Bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white px-3 lg:px-5">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#D8E6FB] bg-white/95 px-3 backdrop-blur-md lg:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
             onClick={() => setMobileNavOpen(true)}
             aria-label="Open module navigation"
-            className="rounded border border-[#E2E8F0] p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#172033] lg:hidden"
+            className="rounded-xl border border-[#D8E6FB] p-1.5 text-[#5B6B86] hover:bg-[#F2F7FF] hover:text-[#1E3A9A] lg:hidden"
           >
             <Menu className="h-4 w-4" />
           </button>
@@ -157,13 +157,13 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => navigate('/')}
-            className="font-display text-sm font-bold tracking-tight text-[#172033] transition-colors hover:text-[#0891B2] whitespace-nowrap shrink-0 sm:text-base"
+            className="font-display text-sm font-bold tracking-tight text-[#1E3A9A] transition-colors hover:text-[#2664E8] whitespace-nowrap shrink-0 sm:text-base"
           >
             PACKAGE-ZERO
           </button>
 
-          <span className="hidden text-[#CBD5E1] sm:inline">/</span>
-          <span className="hidden truncate text-xs font-medium text-[#64748B] sm:inline">
+          <span className="hidden text-[#CBD8F5] sm:inline">/</span>
+          <span className="hidden truncate text-xs font-medium text-[#5B6B86] sm:inline">
             {currentNav.label}
           </span>
 
@@ -176,9 +176,9 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
               )
             }
             title="Switch between Synthetic Demonstration Workspace and Clean User Workspace"
-            className={`hidden items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 md:inline-flex ${
+            className={`hidden items-center gap-1.5 rounded-lg border px-2 py-0.5 font-mono text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 md:inline-flex ${
               workspaceMode === 'SYNTHETIC_DEMO'
-                ? 'border-amber-300 bg-amber-50 text-[#D97706] hover:bg-amber-100'
+                ? 'border-amber-300 bg-amber-50 text-[#B45309] hover:bg-amber-100'
                 : 'border-emerald-300 bg-emerald-50 text-[#059669] hover:bg-emerald-100'
             }`}
           >
@@ -188,7 +188,7 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
 
         {/* Global Search Input */}
         <div className="relative hidden max-w-xs flex-1 xl:block">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#8A99B2]" />
           <input
             type="search"
             value={searchQuery}
@@ -197,12 +197,12 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
             onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
             placeholder="Search materials, models, experiments..."
             aria-label="Global workspace search"
-            className="w-full rounded border border-[#E2E8F0] bg-[#F7F9FC] py-1.5 pr-3 pl-8 text-xs text-[#172033] placeholder-[#94A3B8] focus:border-[#0891B2] focus:bg-white focus:outline-none"
+            className="w-full rounded-xl border border-[#D8E6FB] bg-[#F2F7FF] py-1.5 pr-3 pl-8 text-xs text-[#172033] placeholder-[#8A99B2] focus:border-[#1E3A9A] focus:bg-white focus:outline-none"
           />
           {searchFocused && searchQuery.trim().length > 0 && (
-            <div className="absolute top-full right-0 left-0 z-50 mt-1 rounded-md border border-[#E2E8F0] bg-white py-1 shadow-lg">
+            <div className="absolute top-full right-0 left-0 z-50 mt-1.5 rounded-xl border border-[#D8E6FB] bg-white py-1.5 shadow-[0_18px_36px_-12px_rgba(30,58,154,0.2)]">
               {searchResults.length === 0 ? (
-                <div className="px-3 py-2 text-xs text-[#64748B]">
+                <div className="px-3 py-2 text-xs text-[#5B6B86]">
                   No matching stored materials, models, or experiments.
                 </div>
               ) : (
@@ -214,10 +214,10 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
                       navigate(hit.route);
                       setSearchQuery('');
                     }}
-                    className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs hover:bg-[#F1F5F9]"
+                    className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-xs hover:bg-[#F2F7FF]"
                   >
                     <span className="truncate font-medium text-[#172033]">{hit.title}</span>
-                    <span className="shrink-0 font-mono text-[10px] text-[#0891B2]">
+                    <span className="shrink-0 font-mono text-[10px] font-semibold text-[#1E3A9A]">
                       {hit.category}
                     </span>
                   </button>
@@ -232,17 +232,17 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
           <div
             role="group"
             aria-label="Information disclosure level"
-            className="hidden items-center rounded border border-[#E2E8F0] bg-[#F7F9FC] p-0.5 md:flex"
+            className="hidden items-center rounded-xl border border-[#D8E6FB] bg-[#F2F7FF] p-0.5 md:flex"
           >
             {disclosureOptions.map((opt) => (
               <button
                 key={opt.value}
                 type="button"
                 onClick={() => setDisclosureLevel(opt.value)}
-                className={`rounded px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   disclosureLevel === opt.value
-                    ? 'bg-white text-[#0891B2] shadow-xs'
-                    : 'text-[#64748B] hover:text-[#172033]'
+                    ? 'bg-white font-semibold text-[#1E3A9A] shadow-xs'
+                    : 'text-[#5B6B86] hover:text-[#172033]'
                 }`}
               >
                 {opt.label}
@@ -259,7 +259,7 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
                 setRoleMenuOpen(false);
               }}
               aria-label="Workspace notifications"
-              className="relative flex items-center gap-1 rounded border border-[#E2E8F0] bg-white px-2 py-1.5 text-xs font-medium text-[#64748B] transition-colors hover:bg-[#F1F5F9] hover:text-[#172033] whitespace-nowrap shrink-0"
+              className="relative flex items-center gap-1 rounded-xl border border-[#D8E6FB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#5B6B86] transition-colors hover:bg-[#F2F7FF] hover:text-[#1E3A9A] whitespace-nowrap shrink-0"
             >
               <Bell className="h-3.5 w-3.5" />
               {notifications.length > 0 && (
@@ -270,22 +270,22 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
             </button>
 
             {notifOpen && (
-              <div className="absolute right-0 z-50 mt-1.5 w-80 max-w-[90vw] rounded-lg border border-[#E2E8F0] bg-white p-3 shadow-lg">
-                <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
+              <div className="absolute right-0 z-50 mt-2 w-80 max-w-[90vw] rounded-2xl border border-[#D8E6FB] bg-white p-3.5 shadow-[0_20px_42px_-14px_rgba(30,58,154,0.22)]">
+                <div className="flex items-center justify-between border-b border-[#E4EEFD] pb-2">
                   <span className="text-xs font-semibold text-[#172033]">
                     Active Workspace Alerts
                   </span>
                   <button
                     type="button"
                     onClick={() => setNotifOpen(false)}
-                    className="text-xs text-[#64748B] hover:text-[#172033]"
+                    className="text-xs text-[#5B6B86] hover:text-[#172033]"
                   >
                     Close
                   </button>
                 </div>
                 <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
                   {notifications.length === 0 ? (
-                    <div className="py-4 text-center text-xs text-[#64748B]">
+                    <div className="py-4 text-center text-xs text-[#5B6B86]">
                       No unresolved verification failures or pending reviews.
                     </div>
                   ) : (
@@ -297,7 +297,7 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
                           navigate(n.targetRoute);
                           setNotifOpen(false);
                         }}
-                        className="flex w-full items-start gap-2 rounded border border-[#E2E8F0] bg-[#F7F9FC] p-2 text-left transition-colors hover:border-[#0891B2]"
+                        className="flex w-full items-start gap-2 rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-2.5 text-left transition-colors hover:border-[#1E3A9A]"
                       >
                         <AlertTriangle
                           className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
@@ -308,7 +308,7 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
                           <div className="truncate text-xs font-semibold text-[#172033]">
                             {n.title}
                           </div>
-                          <div className="mt-0.5 line-clamp-2 text-[11px] text-[#64748B]">
+                          <div className="mt-0.5 line-clamp-2 text-[11px] text-[#5B6B86]">
                             {n.detail}
                           </div>
                         </div>
@@ -328,23 +328,23 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
                 setRoleMenuOpen((v) => !v);
                 setNotifOpen(false);
               }}
-              className="flex items-center gap-1.5 rounded border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-medium text-[#172033] transition-colors hover:bg-[#F1F5F9] whitespace-nowrap shrink-0"
+              className="flex items-center gap-1.5 rounded-xl border border-[#D8E6FB] bg-white px-2.5 py-1.5 text-xs font-medium text-[#172033] transition-colors hover:bg-[#F2F7FF] whitespace-nowrap shrink-0"
             >
-              <UserCheck className="h-3.5 w-3.5 text-[#0891B2]" />
+              <UserCheck className="h-3.5 w-3.5 text-[#1E3A9A]" />
               <span className="hidden max-w-[110px] truncate sm:inline">{actorName}</span>
-              <span className="font-mono text-[11px] text-[#64748B]">
+              <span className="font-mono text-[11px] text-[#5B6B86]">
                 {activeRoles[0]}
                 {activeRoles.length > 1 ? `+${activeRoles.length - 1}` : ''}
               </span>
             </button>
 
             {roleMenuOpen && (
-              <div className="absolute right-0 z-50 mt-1.5 w-72 rounded-lg border border-[#E2E8F0] bg-white p-3 shadow-lg">
-                <div className="border-b border-[#E2E8F0] pb-2">
+              <div className="absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-[#D8E6FB] bg-white p-3.5 shadow-[0_20px_42px_-14px_rgba(30,58,154,0.22)]">
+                <div className="border-b border-[#E4EEFD] pb-2">
                   <div className="text-xs font-semibold text-[#172033]">
                     Simulated Demo Role Switcher
                   </div>
-                  <p className="mt-0.5 text-[11px] text-[#64748B]">
+                  <p className="mt-0.5 text-[11px] text-[#5B6B86]">
                     Server-signed HMAC demo session for RBAC testing.
                   </p>
                 </div>
@@ -359,14 +359,14 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
                           setActiveRoles([r]);
                           setRoleMenuOpen(false);
                         }}
-                        className={`flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs transition-colors ${
+                        className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs transition-colors ${
                           active
-                            ? 'bg-cyan-50 font-semibold text-[#0891B2]'
-                            : 'text-[#172033] hover:bg-[#F1F5F9]'
+                            ? 'bg-[#EEF4FF] font-semibold text-[#1E3A9A]'
+                            : 'text-[#172033] hover:bg-[#F2F7FF]'
                         }`}
                       >
                         <span>{ROLE_METADATA[r].title.split(' / ')[0]}</span>
-                        <span className="font-mono text-[10px] text-[#64748B]">{r}</span>
+                        <span className="font-mono text-[10px] text-[#5B6B86]">{r}</span>
                       </button>
                     );
                   })}
@@ -377,7 +377,7 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
                     navigate('/settings');
                     setRoleMenuOpen(false);
                   }}
-                  className="mt-2 w-full rounded border border-[#E2E8F0] py-1.5 text-center text-xs font-medium text-[#2563EB] hover:bg-[#F7F9FC]"
+                  className="mt-2 w-full rounded-xl border border-[#D8E6FB] py-1.5 text-center text-xs font-semibold text-[#1E3A9A] hover:bg-[#F2F7FF]"
                 >
                   Open Multi-Role & RBAC Matrix
                 </button>
@@ -388,10 +388,10 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={() => setAssistantOpen(!assistantOpen)}
-            className={`flex items-center gap-1.5 rounded border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
               assistantOpen
-                ? 'border-[#0891B2] bg-[#0891B2] text-white'
-                : 'border-[#E2E8F0] bg-white text-[#172033] hover:border-[#0891B2] hover:text-[#0891B2]'
+                ? 'border-[#1E3A9A] bg-[#1E3A9A] text-white'
+                : 'border-[#D8E6FB] bg-white text-[#1E3A9A] hover:border-[#1E3A9A] hover:bg-[#F2F7FF]'
             }`}
           >
             <Cpu className="h-3.5 w-3.5" />
@@ -403,8 +403,8 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1">
         {/* Desktop Collapsible Left Sidebar */}
         <aside
-          className={`hidden shrink-0 flex-col justify-between border-r border-[#E2E8F0] bg-white transition-all duration-150 lg:flex ${
-            sidebarCollapsed ? 'w-16 p-2' : 'w-58 p-3'
+          className={`hidden shrink-0 flex-col justify-between border-r border-[#D8E6FB] bg-white/95 transition-all duration-150 lg:flex ${
+            sidebarCollapsed ? 'w-16 p-2' : 'w-60 p-3.5'
           }`}
         >
           <div>
@@ -418,11 +418,11 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
                     type="button"
                     title={sidebarCollapsed ? item.label : undefined}
                     onClick={() => navigate(item.route)}
-                    className={`flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-left text-sm transition-colors whitespace-nowrap ${
+                    className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-cyan-50 font-semibold text-[#0891B2]'
-                        : 'text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#172033]'
-                    } ${sidebarCollapsed ? 'justify-center' : ''}`}
+                        ? 'bg-[#1E3A9A] font-semibold text-white shadow-sm'
+                        : 'text-[#5B6B86] hover:bg-[#F2F7FF] hover:text-[#1E3A9A]'
+                    } ${sidebarCollapsed ? 'justify-center px-0' : ''}`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
@@ -432,8 +432,8 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
             </nav>
 
             {!sidebarCollapsed && (
-              <div className="mt-6 border-t border-[#E2E8F0] pt-4 text-xs text-[#64748B]">
-                <div className="font-semibold text-[#172033]">Epistemic Boundary</div>
+              <div className="mt-6 rounded-2xl border border-[#E4EEFD] bg-[#F2F7FF] p-3.5 text-xs text-[#5B6B86]">
+                <div className="font-semibold text-[#1E3A9A]">Epistemic Boundary</div>
                 <p className="mt-1 leading-relaxed">
                   Literature data, reduced-order estimates, and synthetic demo records are labeled
                   explicitly across every view.
@@ -446,7 +446,7 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setSidebarCollapsed((v) => !v)}
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="mt-4 flex items-center justify-center gap-1.5 rounded border border-[#E2E8F0] py-1.5 text-xs font-medium text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#172033]"
+            className="mt-4 flex items-center justify-center gap-1.5 rounded-xl border border-[#D8E6FB] py-1.5 text-xs font-medium text-[#5B6B86] hover:bg-[#F2F7FF] hover:text-[#1E3A9A]"
           >
             {sidebarCollapsed ? (
               <ChevronRight className="h-4 w-4" />
@@ -466,16 +466,16 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
               className="fixed inset-0 bg-[#172033]/35"
               onClick={() => setMobileNavOpen(false)}
             />
-            <aside className="relative z-10 flex w-64 flex-col border-r border-[#E2E8F0] bg-white p-4 shadow-xl">
-              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-                <span className="font-display text-sm font-bold text-[#172033]">
+            <aside className="relative z-10 flex w-64 flex-col border-r border-[#D8E6FB] bg-white p-4 shadow-xl">
+              <div className="flex items-center justify-between border-b border-[#E4EEFD] pb-3">
+                <span className="font-display text-sm font-bold text-[#1E3A9A]">
                   PACKAGE-ZERO Modules
                 </span>
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
                   aria-label="Close navigation drawer"
-                  className="rounded p-1 text-[#64748B] hover:bg-[#F1F5F9]"
+                  className="rounded-lg p-1 text-[#5B6B86] hover:bg-[#F2F7FF]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -489,10 +489,10 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
                       key={item.route}
                       type="button"
                       onClick={() => handleNavClick(item.route)}
-                      className={`flex w-full items-center gap-2.5 rounded px-3 py-2 text-left text-sm ${
+                      className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm ${
                         active
-                          ? 'bg-cyan-50 font-semibold text-[#0891B2]'
-                          : 'text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#172033]'
+                          ? 'bg-[#1E3A9A] font-semibold text-white'
+                          : 'text-[#5B6B86] hover:bg-[#F2F7FF] hover:text-[#1E3A9A]'
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
@@ -508,7 +508,7 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
         {/* Main Workspace Content */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Compact Mobile Quick Strip */}
-          <div className="flex items-center gap-1 overflow-x-auto border-b border-[#E2E8F0] bg-white px-3 py-2 lg:hidden">
+          <div className="flex items-center gap-1 overflow-x-auto border-b border-[#D8E6FB] bg-white/90 px-3 py-2 lg:hidden">
             {NAV_ITEMS.map((item) => {
               const active = route === item.route;
               return (
@@ -516,8 +516,8 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
                   key={item.route}
                   type="button"
                   onClick={() => navigate(item.route)}
-                  className={`rounded px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
-                    active ? 'bg-cyan-50 text-[#0891B2]' : 'text-[#64748B] hover:text-[#172033]'
+                  className={`rounded-lg px-2.5 py-1 text-xs font-medium whitespace-nowrap shrink-0 ${
+                    active ? 'bg-[#1E3A9A] text-white' : 'text-[#5B6B86] hover:text-[#1E3A9A]'
                   }`}
                 >
                   {item.shortLabel}

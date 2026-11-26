@@ -5,17 +5,35 @@ import {
   computeFormation,
   computeProtection,
   computeSensitivityAnalysis,
+  evaluateModelValidation,
+  MaterialResolutionError,
   resolveMaterial,
   runDeterministicAssistantAnalysis,
   runLifecycleSimulation,
+  runMultiParameterOptimization,
   verifyFinalMaterialState,
 } from '../src/server/engines';
 import {
   DEFAULT_PACKAGE_CONFIG,
+  SEED_MATERIALS,
   SYNTHETIC_DEMO_VERIFICATION_INPUT,
 } from '../src/shared/seedData';
 
 describe('PACKAGE-ZERO Scientific Engines', () => {
+  it('resolveMaterial strictly rejects empty or unknown IDs without default fallback', () => {
+    assert.throws(() => resolveMaterial(''), MaterialResolutionError);
+    assert.throws(() => resolveMaterial('   '), MaterialResolutionError);
+    assert.throws(() => resolveMaterial('nonexistent-id'), MaterialResolutionError);
+
+    const pvaMcc = resolveMaterial('mat-pva-mcc');
+    assert.equal(pvaMcc.id, 'mat-pva-mcc');
+    assert.equal(pvaMcc.wvtrGPerM2Day, null);
+    assert.equal(pvaMcc.requiresVerification, true);
+    assert.equal(pvaMcc.references[0].verificationStatus, 'SCOPE_MISMATCH_FLAGGED');
+    assert.ok(pvaMcc.references[0].materialsStudied.includes('HNT'));
+    assert.ok(SEED_MATERIALS.every((m) => m.references.every((r) => Boolean(r.materialsStudied))));
+  });
+
   it('Formation Engine computes SI geometry, component accounting, and rejects invalid inputs', () => {
     const mat = resolveMaterial('mat-pva-mcc');
     const formation = computeFormation(DEFAULT_PACKAGE_CONFIG, mat);
@@ -36,7 +54,7 @@ describe('PACKAGE-ZERO Scientific Engines', () => {
     );
   });
 
-  it('Protection Engine computes Euler-Bernoulli deflection, buckling SF, thermal lag, and WVTR', () => {
+  it('Protection Engine computes Euler-Bernoulli deflection, buckling SF, thermal lag, and logs null WVTR fallback', () => {
     const mat = resolveMaterial('mat-pva-mcc');
     const formation = computeFormation(DEFAULT_PACKAGE_CONFIG, mat);
     const protection = computeProtection(DEFAULT_PACKAGE_CONFIG, mat, formation);
@@ -47,9 +65,12 @@ describe('PACKAGE-ZERO Scientific Engines', () => {
     assert.ok(protection.thermalLagHours > 0);
     assert.ok(protection.moistureIngressPct >= 0);
     assert.equal(protection.subModels.length, 3);
+    assert.ok(
+      protection.assumptions.some((a) => a.toLowerCase().includes('wvtr') && a.includes('null'))
+    );
   });
 
-  it('Lifecycle & Monte Carlo simulation is bit-for-bit reproducible for identical seed', () => {
+  it('Lifecycle & Monte Carlo simulation is bit-for-bit reproducible and captures parameterSnapshot', () => {
     const mat = resolveMaterial('mat-alginate-ca');
     const runA = runLifecycleSimulation(
       DEFAULT_PACKAGE_CONFIG,
@@ -69,6 +90,9 @@ describe('PACKAGE-ZERO Scientific Engines', () => {
     );
 
     assert.equal(runA.snapshots.length, 8);
+    assert.ok(runA.parameterSnapshot);
+    assert.equal(runA.parameterSnapshot?.config.materialId, 'mat-alginate-ca');
+    assert.ok((runA.parameterSnapshot?.parameterIds.length || 0) > 0);
     assert.equal(
       runA.monteCarlo.residualMassStats.mean,
       runB.monteCarlo.residualMassStats.mean
@@ -82,22 +106,29 @@ describe('PACKAGE-ZERO Scientific Engines', () => {
     assert.ok(runA.monteCarlo.residualMassStats.p50 <= runA.monteCarlo.residualMassStats.p95);
   });
 
-  it('Zeroing Engine respects Arrhenius temperature acceleration and produces 6 pathways', () => {
+  it('Zeroing Engine respects Arrhenius temperature acceleration, produces 6 pathways, and attaches provenance', () => {
     const mat = resolveMaterial('mat-pva-mcc');
     const cool = compareTerminationPathways(120, mat, 25, 60, 42);
     const warm = compareTerminationPathways(120, mat, 70, 60, 42);
 
     assert.equal(cool.length, 6);
+    assert.ok((cool[0].parameterProvenance?.length || 0) >= 1);
     assert.ok(warm[0].kEffectivePerMin > cool[0].kEffectivePerMin);
     assert.ok(warm[0].estimatedRemainingMassG < cool[0].estimatedRemainingMassG);
   });
 
-  it('Verification Engine enforces 120 g Synthetic Demo failure & all 5 verification statuses', () => {
+  it('Verification Engine enforces 120 g demo failure, 4-component uncertainty, strict boundary checks, and all 5 statuses', () => {
     // 1. Required Synthetic 120 g Failure Case (120 / 112.4 / 5.8 -> 1.8 g unaccounted = 1.50% > 1.0%)
     const demoRes = verifyFinalMaterialState(SYNTHETIC_DEMO_VERIFICATION_INPUT);
     assert.equal(demoRes.unaccountedMassG, 1.8);
     assert.equal(demoRes.massDiscrepancyPct, 1.5);
     assert.equal(demoRes.status, 'FAILED_MASS_BALANCE');
+    assert.ok(demoRes.uncertaintyBreakdown);
+    assert.ok(demoRes.uncertaintyBreakdown.instrumentUncertaintyG > 0);
+    assert.ok(demoRes.uncertaintyBreakdown.samplingUncertaintyG > 0);
+    assert.ok(demoRes.uncertaintyBreakdown.modelUncertaintyG > 0);
+    assert.ok(demoRes.uncertaintyBreakdown.parameterUncertaintyG > 0);
+    assert.equal(demoRes.propagatedUncertaintyG, demoRes.uncertaintyBreakdown.combinedUncertaintyG);
 
     // 2. Below LOD exact wording & VERIFIED_WITHIN_DETECTION_LIMITS
     const verifiedRes = verifyFinalMaterialState({
@@ -144,6 +175,110 @@ describe('PACKAGE-ZERO Scientific Engines', () => {
       electronicTracesDetected: true,
     });
     assert.equal(notVerRes.status, 'NOT_VERIFIED');
+
+    // 6. Strict input validation rejects invalid LOD/LOQ, tolerances, NaN, and impossible overshoots
+    assert.throws(() =>
+      verifyFinalMaterialState({
+        ...SYNTHETIC_DEMO_VERIFICATION_INPUT,
+        analyticalLodMgPerKg: 2000,
+        analyticalLoqMgPerKg: 500,
+      })
+    );
+    assert.throws(() =>
+      verifyFinalMaterialState({
+        ...SYNTHETIC_DEMO_VERIFICATION_INPUT,
+        acceptanceTolerancePct: 0,
+      })
+    );
+    assert.throws(() =>
+      verifyFinalMaterialState({
+        ...SYNTHETIC_DEMO_VERIFICATION_INPUT,
+        acceptanceTolerancePct: 120,
+      })
+    );
+    assert.throws(() =>
+      verifyFinalMaterialState({
+        ...SYNTHETIC_DEMO_VERIFICATION_INPUT,
+        recoveredMassG: 200, // > 1.5 * 120 g
+      })
+    );
+    assert.throws(() =>
+      verifyFinalMaterialState({
+        ...SYNTHETIC_DEMO_VERIFICATION_INPUT,
+        initialMassG: Number.NaN,
+      })
+    );
+  });
+
+  it('Model Validation Lab computes MAE, RMSE, guarded MAPE, and guarded R2', () => {
+    const twoPt = evaluateModelValidation({
+      datasetName: 'Two-point sanity check',
+      modelId: 'PZ-ZERO-04',
+      dataOrigin: 'SYNTHETIC_DEMO',
+      units: 'g',
+      points: [
+        { label: 't0', referenceValue: 100, predictedValue: 102 },
+        { label: 't1', referenceValue: 50, predictedValue: 48 },
+      ],
+    });
+    assert.equal(twoPt.metrics.sampleCount, 2);
+    assert.equal(twoPt.metrics.mae, 2);
+    assert.equal(twoPt.metrics.rmse, 2);
+    assert.equal(twoPt.metrics.r2, null); // R2 guarded when N < 3
+
+    const threePt = evaluateModelValidation({
+      datasetName: 'Three-point kinetic check',
+      modelId: 'PZ-ZERO-04',
+      dataOrigin: 'SYNTHETIC_DEMO',
+      units: 'g',
+      points: [
+        { label: 't0', referenceValue: 120, predictedValue: 118 },
+        { label: 't1', referenceValue: 60, predictedValue: 62 },
+        { label: 't2', referenceValue: 10, predictedValue: 11 },
+      ],
+    });
+    assert.equal(threePt.metrics.sampleCount, 3);
+    assert.ok(typeof threePt.metrics.r2 === 'number' && threePt.metrics.r2 > 0.99);
+    assert.ok(typeof threePt.metrics.mapePct === 'number');
+  });
+
+  it('Multi-Parameter Optimization enforces constraints and computes non-dominated Pareto frontier', () => {
+    const opt = runMultiParameterOptimization({
+      config: { ...DEFAULT_PACKAGE_CONFIG, dropHeightCm: 25 },
+      pathwayId: 'REVERSIBLE_DISASSEMBLY',
+      terminationTempC: 65,
+      materialIds: ['mat-pva-mcc', 'mat-alginate-ca', 'mat-cppa-da'],
+      wallMinMm: 3,
+      wallMaxMm: 8,
+      wallSteps: 3,
+      infillMin: 0.2,
+      infillMax: 0.44,
+      infillSteps: 3,
+    });
+
+    assert.equal(opt.evaluatedCount, 27);
+    assert.ok(opt.feasibleCount > 0);
+    assert.ok(opt.paretoCount > 0);
+    assert.equal(opt.paretoFrontier.length, opt.paretoCount);
+    assert.ok(opt.paretoFrontier.every((c) => c.feasible && c.paretoOptimal));
+
+    // Verify no Pareto-optimal point is strictly dominated by another feasible point
+    for (const p of opt.paretoFrontier) {
+      const dominated = opt.candidates.some(
+        (q) =>
+          q.feasible &&
+          q.id !== p.id &&
+          q.totalPackageMassG <= p.totalPackageMassG &&
+          q.totalEnergyKJ <= p.totalEnergyKJ &&
+          q.finalRemainingMassG <= p.finalRemainingMassG &&
+          q.recoveryEfficiencyPct >= p.recoveryEfficiencyPct &&
+          (q.totalPackageMassG < p.totalPackageMassG ||
+            q.totalEnergyKJ < p.totalEnergyKJ ||
+            q.finalRemainingMassG < p.finalRemainingMassG ||
+            q.recoveryEfficiencyPct > p.recoveryEfficiencyPct)
+      );
+      assert.equal(dominated, false);
+    }
   });
 
   it('Sensitivity Analysis & Deterministic Assistant produce exact parameter rankings and citations', () => {
@@ -170,3 +305,4 @@ describe('PACKAGE-ZERO Scientific Engines', () => {
     assert.ok(assistant.directAnswer?.includes('1.8'));
   });
 });
+

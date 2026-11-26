@@ -13,9 +13,18 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
     polymerClass: 'Low-Ceiling-Temperature Polyacetal',
     chemicalNotation: '[-CH(C6H4)O-]n (cyclic)',
     epistemicCategory: 'EMERGING_TECHNOLOGY',
-    dataOrigin: 'PUBLISHED_EXPERIMENTAL',
+    dataOrigin: 'LITERATURE_DERIVED',
     confidenceLevel: 'MODERATE',
-    dataProvenance: 'Peer-reviewed synthesis & triggered depolymerization studies (Kaitz et al., 2013; Hernandez et al., 2014).',
+    dataProvenance:
+      'Peer-reviewed thin-film synthesis & triggered depolymerization studies (Kaitz et al., 2013; Hernandez et al., 2014); macro-scale packaging kinetics and WVTR are engineering estimates.',
+    pureComponentBaselineNote:
+      'Ceiling temperature (Tc ≈ -40 °C) and end-capped thermal/photo-acid unzipping are reported for thin films and bulk resin; macro-cellular packaging kinetics and WVTR are unverified estimates.',
+    unverifiedProperties: [
+      'baselineRateKPerMin (bulk macro-packaging estimate)',
+      'wvtrGPerM2Day (bulk barrier estimate)',
+      'estimatedCostUSDPerKg (null — industrial scale unknown)',
+    ],
+    requiresVerification: true,
     references: [
       {
         title: 'Triggered Transience of Metastable Poly(phthalaldehyde) for Transient Electronics',
@@ -24,6 +33,9 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
         year: 2014,
         urlOrDoi: null,
         supportedProperties: 'Triggered depolymerization mechanism, ceiling temperature behavior, thin-film transience',
+        materialsStudied: 'End-capped cyclic poly(phthalaldehyde) (cPPA) + photo-acid generator (PAG) thin films',
+        experimentalConditions: '365 nm UV / thermal trigger on ~10–100 µm transient electronic substrate films',
+        verificationStatus: 'REQUIRES_DOI_VERIFICATION',
       },
       {
         title: 'End Group Characterization of Poly(phthalaldehyde): Surprising Discovery of a Reversible, Cationic Mechanism',
@@ -32,6 +44,9 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
         year: 2013,
         urlOrDoi: null,
         supportedProperties: 'Molecular weight stability and thermal unzipping onset',
+        materialsStudied: 'Cyclic and linear end-capped poly(phthalaldehyde)',
+        experimentalConditions: 'TGA/DSC thermal stability characterization under nitrogen atmosphere',
+        verificationStatus: 'REQUIRES_DOI_VERIFICATION',
       },
     ],
     densityGPerCm3: 1.24,
@@ -68,9 +83,18 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
     polymerClass: 'Hydro-Responsive Semi-Crystalline Biocomposite',
     chemicalNotation: '[-CH2-CH(OH)-]n + (C6H10O5)m',
     epistemicCategory: 'ESTABLISHED_SCIENCE',
-    dataOrigin: 'LITERATURE_DERIVED',
-    confidenceLevel: 'HIGH',
-    dataProvenance: 'Polymer nanocomposite literature & standard film testing (Gaaz et al., 2015).',
+    dataOrigin: 'ENGINEERING_ESTIMATE',
+    confidenceLevel: 'MODERATE',
+    dataProvenance:
+      'Pure PVA matrix properties grounded in polymer handbook ranges; PVA/MCC composite mechanics and dissolution kinetics are ENGINEERING ESTIMATES. Citation note: Gaaz et al. (2015) studied PVA/halloysite nanotube (HNT) nanocomposites, NOT PVA/MCC, and is flagged as matrix-background only.',
+    pureComponentBaselineNote:
+      'Pure PVA baseline: ρ ≈ 1.19–1.31 g/cm³, Tg ≈ 75–85 °C. Specific PVA/MCC composite WVTR is left null (unverified) and bulk dissolution kinetics require benchtop gravimetric calibration.',
+    unverifiedProperties: [
+      'wvtrGPerM2Day (null — ASTM E96 measurement required for PVA/MCC blend)',
+      'youngsModulusMPa & yieldStrengthMPa (composite engineering estimate; requires UTM tensile/compression verification)',
+      'activationEnergyKJPerMol & baselineRateKPerMin (lumped aqueous disassembly prior)',
+    ],
+    requiresVerification: true,
     references: [
       {
         title: 'Properties and Applications of Polyvinyl Alcohol, Halloysite Nanotubes and Their Nanocomposites',
@@ -78,7 +102,10 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
         venue: 'Molecules, 20(12), 22833–22847',
         year: 2015,
         urlOrDoi: null,
-        supportedProperties: 'Density, tensile modulus range, hydrophilic dissolution behavior',
+        supportedProperties: 'Pure PVA matrix baseline density, Tg range, and hydrophilic film background ONLY (NOT MCC composite properties)',
+        materialsStudied: 'Polyvinyl alcohol (PVA), halloysite nanotubes (HNT), and PVA/HNT nanocomposites — DOES NOT study PVA/MCC',
+        experimentalConditions: 'Review of solution-cast PVA and PVA/HNT films under ambient laboratory conditions',
+        verificationStatus: 'SCOPE_MISMATCH_FLAGGED',
       },
     ],
     densityGPerCm3: 1.29,
@@ -89,7 +116,7 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
     ceilingTempC: null,
     thermalConductivityWPerMK: 0.24,
     moistureSensitivity: 'HIGH',
-    wvtrGPerM2Day: 68,
+    wvtrGPerM2Day: null,
     formationEnergyJPerG: 265,
     baselineRateKPerMin: 0.032,
     activationEnergyKJPerMol: 41.8,
@@ -107,7 +134,7 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
     metalness: 0.02,
     opacity: 0.92,
     limitations:
-      'High moisture uptake at >65% RH softens modulus unless paired with a hydrophobic barrier layer.',
+      'High moisture uptake at >65% RH softens modulus unless paired with a hydrophobic barrier layer. WVTR is null (requires ASTM E96 testing) and Gaaz et al. (2015) covers PVA/HNT rather than PVA/MCC.',
   },
   {
     id: 'mat-da-vitrimer',
@@ -115,9 +142,14 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
     polymerClass: 'Thermoreversible Dynamic Covalent Network',
     chemicalNotation: 'R-Furan + Maleimide-R <-> DA Adduct',
     epistemicCategory: 'ESTABLISHED_SCIENCE',
-    dataOrigin: 'PUBLISHED_EXPERIMENTAL',
+    dataOrigin: 'LITERATURE_DERIVED',
     confidenceLevel: 'HIGH',
-    dataProvenance: 'Chen et al., Science 2002; Bowman & Kloxin, Angew. Chem. 2012.',
+    dataProvenance:
+      'Chen et al., Science 2002 & Bowman & Kloxin, Angew. Chem. 2012 (retro-Diels-Alder thermal reversibility); macro-packaging WVTR and formation energy are engineering estimates.',
+    pureComponentBaselineNote:
+      'Retro-Diels-Alder bond cleavage temperature window (115–135 °C) and glassy modulus (~3.1 GPa for rigid epoxy-like networks) are literature-derived; packaging permeation and bulk kinetics are estimates.',
+    unverifiedProperties: ['wvtrGPerM2Day (engineering estimate)', 'estimatedCostUSDPerKg (specialty synthesis estimate)'],
+    requiresVerification: true,
     references: [
       {
         title: 'A Thermally Re-mendable Cross-Linked Polymeric Material',
@@ -125,7 +157,10 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
         venue: 'Science, 295(5560), 1698–1702',
         year: 2002,
         urlOrDoi: null,
-        supportedProperties: 'Retro-Diels-Alder thermal reversibility window and mechanical strength',
+        supportedProperties: 'Retro-Diels-Alder thermal reversibility window and mechanical strength order',
+        materialsStudied: 'Cross-linked furan–maleimide macromonomer network (3M4F)',
+        experimentalConditions: 'Compact tension fracture/healing cycles at 120–150 °C',
+        verificationStatus: 'REQUIRES_DOI_VERIFICATION',
       },
       {
         title: 'Covalent Adaptable Networks: Reversible Bond Structures Incorporated in Polymer Networks',
@@ -134,6 +169,9 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
         year: 2012,
         urlOrDoi: null,
         supportedProperties: 'Dynamic bond exchange kinetics framework',
+        materialsStudied: 'Thermally and photochemically reversible covalent adaptable polymer networks',
+        experimentalConditions: 'Conceptual mechanistic review across dynamic covalent chemistries',
+        verificationStatus: 'REQUIRES_DOI_VERIFICATION',
       },
     ],
     densityGPerCm3: 1.18,
@@ -170,9 +208,17 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
     polymerClass: 'Ionic Polysaccharide Hydrogel/Aerogel',
     chemicalNotation: '[(C6H7O6)2Ca]n',
     epistemicCategory: 'ESTABLISHED_SCIENCE',
-    dataOrigin: 'LITERATURE_DERIVED',
-    confidenceLevel: 'HIGH',
-    dataProvenance: 'Polysaccharide ionic chelation model & Gibson-Ashby cellular mechanics.',
+    dataOrigin: 'ENGINEERING_ESTIMATE',
+    confidenceLevel: 'MODERATE',
+    dataProvenance:
+      'Gibson & Ashby (1997) cellular scaling framework combined with engineering estimates for dry-stabilized Ca-alginate foam/aerogel.',
+    pureComponentBaselineNote:
+      'Gibson & Ashby provides the cellular relative-density scaling law; specific modulus, WVTR, and citrate chelation kinetics depend strongly on crosslink density and drying method.',
+    unverifiedProperties: [
+      'youngsModulusMPa & yieldStrengthMPa (dry cellular aerogel engineering estimate)',
+      'baselineRateKPerMin & activationEnergyKJPerMol (citrate bath transport estimate)',
+    ],
+    requiresVerification: true,
     references: [
       {
         title: 'Cellular Solids: Structure and Properties (2nd ed.)',
@@ -180,7 +226,10 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
         venue: 'Cambridge University Press',
         year: 1997,
         urlOrDoi: null,
-        supportedProperties: 'Cellular relative-density scaling for energy absorption and plateau stress',
+        supportedProperties: 'Cellular relative-density scaling laws for foam/lattice plateau stress and modulus',
+        materialsStudied: 'Open- and closed-cell polymeric/ceramic cellular solids (generic scaling textbook, not Ca-alginate specific)',
+        experimentalConditions: 'Analytical and empirical cellular mechanics correlations across relative densities',
+        verificationStatus: 'REQUIRES_DOI_VERIFICATION',
       },
     ],
     densityGPerCm3: 0.92,
@@ -217,9 +266,14 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
     polymerClass: 'Hydrolytically Degradable Aliphatic Polyester',
     chemicalNotation: '[-OCH(CH3)CO-]x-[-OCH2CO-]y',
     epistemicCategory: 'ESTABLISHED_SCIENCE',
-    dataOrigin: 'PUBLISHED_EXPERIMENTAL',
+    dataOrigin: 'LITERATURE_DERIVED',
     confidenceLevel: 'HIGH',
-    dataProvenance: 'Makadia & Siegel, Polymers 2011; transient electronics encapsulation (Hwang et al., 2012).',
+    dataProvenance:
+      'Makadia & Siegel, Polymers 2011 (PLGA 50:50 Tg and hydrolytic mechanism); thick-wall alkaline acceleration rates are engineering estimates.',
+    pureComponentBaselineNote:
+      'Tg (~45–50 °C) and bulk ester hydrolysis mechanism are peer-reviewed; accelerated 90-min base hydrolysis rates depend on specimen thickness and pH.',
+    unverifiedProperties: ['baselineRateKPerMin (accelerated alkaline bath engineering estimate)', 'wvtrGPerM2Day (estimate)'],
+    requiresVerification: true,
     references: [
       {
         title: 'Poly Lactic-co-Glycolic Acid (PLGA) as Biodegradable Controlled Drug Delivery Carrier',
@@ -228,6 +282,9 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
         year: 2011,
         urlOrDoi: null,
         supportedProperties: 'Density, Tg (~45–50 °C), hydrolytic ester cleavage mechanism',
+        materialsStudied: 'PLGA 50:50 copolymer microspheres and films in physiological buffer',
+        experimentalConditions: 'In-vitro pH 7.4 phosphate-buffered saline at 37 °C over weeks',
+        verificationStatus: 'REQUIRES_DOI_VERIFICATION',
       },
     ],
     densityGPerCm3: 1.34,
@@ -264,9 +321,14 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
     polymerClass: 'Hydrolyzable Metal–Dielectric Conductor System',
     chemicalNotation: 'Mg + SiO2 on biopolymer substrate',
     epistemicCategory: 'EMERGING_TECHNOLOGY',
-    dataOrigin: 'PUBLISHED_EXPERIMENTAL',
+    dataOrigin: 'LITERATURE_DERIVED',
     confidenceLevel: 'MODERATE',
-    dataProvenance: 'Hwang et al., Science 2012 (physically transient silicon-magnesium electronics).',
+    dataProvenance:
+      'Hwang et al., Science 2012 (physically transient silicon-magnesium electronics); bulk density/modulus reflect pure Mg conductor.',
+    pureComponentBaselineNote:
+      'Applies strictly to micron/nanometer sensing traces rather than bulk load-bearing enclosures.',
+    unverifiedProperties: ['estimatedCostUSDPerKg (null — wafer/deposition scale dependent)', 'wvtrGPerM2Day (null — N/A)'],
+    requiresVerification: false,
     references: [
       {
         title: 'A Physically Transient Form of Silicon Electronics',
@@ -274,7 +336,10 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
         venue: 'Science, 337(6102), 1640–1644',
         year: 2012,
         urlOrDoi: null,
-        supportedProperties: 'Hydrolysis stoichiometry of Mg and SiO2 in aqueous media',
+        supportedProperties: 'Hydrolysis stoichiometry and thin-film dissolution kinetics of Mg and SiO2 in aqueous media',
+        materialsStudied: 'Monocrystalline Si nanomembranes, Mg electrodes, SiO2 dielectrics on silk fibroin',
+        experimentalConditions: 'Deionized water and phosphate-buffered saline immersion at 25–37 °C',
+        verificationStatus: 'REQUIRES_DOI_VERIFICATION',
       },
     ],
     densityGPerCm3: 1.74,
@@ -312,7 +377,12 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
     epistemicCategory: 'ESTABLISHED_SCIENCE',
     dataOrigin: 'ENGINEERING_ESTIMATE',
     confidenceLevel: 'HIGH',
-    dataProvenance: 'Standard thermophysical alkane handbook values; composite shell properties estimated.',
+    dataProvenance:
+      'Standard thermophysical alkane handbook values (Tm ≈ 36.7 °C, ΔH_fus ≈ 247 J/g); microcapsule shell & disassembly kinetic rate are engineering estimates.',
+    pureComponentBaselineNote:
+      'Pure n-eicosane melting point and latent heat are established handbook values; microcapsule polymer binder recovery rate is an engineering estimate.',
+    unverifiedProperties: ['baselineRateKPerMin (physical pad separation estimate)'],
+    requiresVerification: false,
     references: [
       {
         title: 'Phase Change Materials for Thermal Energy Storage Applications',
@@ -320,7 +390,10 @@ export const SEED_MATERIALS: MaterialCandidate[] = [
         venue: 'NIST Chemistry WebBook / ASHRAE Fundamentals',
         year: 2018,
         urlOrDoi: null,
-        supportedProperties: 'Melting point (~36.7 °C), solid density, thermal conductivity estimate',
+        supportedProperties: 'Melting point (~36.7 °C), solid density, latent heat of fusion (~247 J/g), thermal conductivity estimate',
+        materialsStudied: 'Pure n-eicosane (C20H42) linear alkane reference fluid/solid',
+        experimentalConditions: 'Standard atmospheric DSC / thermophysical reference compilation',
+        verificationStatus: 'REQUIRES_DOI_VERIFICATION',
       },
     ],
     densityGPerCm3: 0.79,
@@ -399,17 +472,24 @@ export const SYNTHETIC_DEMO_VERIFICATION_INPUT: VerificationInput = {
 export const SYNTHETIC_DEMO_VERIFICATION_RESULT: VerificationResult = {
   id: 'ver-demo-120g',
   timestamp: '2026-11-26T00:00:00Z',
-  modelVersion: 'PZ-VERIFY-2.0.0',
+  modelVersion: 'PZ-VERIFY-2.1.0',
   input: SYNTHETIC_DEMO_VERIFICATION_INPUT,
   unaccountedMassG: 1.8,
   massDiscrepancyPct: 1.5,
-  propagatedUncertaintyG: 0.49,
-  confidenceInterval95G: [0.84, 2.76],
+  propagatedUncertaintyG: 0.5164,
+  uncertaintyBreakdown: {
+    instrumentUncertaintyG: 0.0866,
+    samplingUncertaintyG: 0.12,
+    modelUncertaintyG: 0.48,
+    parameterUncertaintyG: 0.12,
+    combinedUncertaintyG: 0.5164,
+  },
+  confidenceInterval95G: [0.7878, 2.8122],
   residualPpm: 48333.33,
   belowLod: false,
   belowLoq: false,
   analyticalInterpretation:
-    'Measured solid residual (48,333.3 ppm) exceeds both LOD (500 ppm) and LOQ (1,500 ppm).',
+    'Quantified residual (48,333.33 ppm) exceeds both LOD (500 ppm) and LOQ (1,500 ppm).',
   status: 'FAILED_MASS_BALANCE',
   statusRationale: [
     'Initial mass was 120.0 g, recovered mass was 112.4 g, and measured residual was 5.8 g, leaving 1.8 g unaccounted (1.50% discrepancy).',
@@ -419,7 +499,8 @@ export const SYNTHETIC_DEMO_VERIFICATION_RESULT: VerificationResult = {
   calculationSteps: [
     'Unaccounted Mass = 120.0 - 112.4 - 5.8 = 1.8000 g',
     'Mass Discrepancy = (|1.8000| / 120.0) * 100 = 1.50%',
-    'Combined Uncertainty sigma = sqrt(3 * 0.05^2 + (0.004 * 120)^2) = 0.4877 g',
+    'Uncertainty Breakdown: sigma_inst=0.0866 g, sigma_sampling=0.1200 g, sigma_model=0.4800 g, sigma_param=0.1200 g -> sigma_comb = 0.5164 g',
+    '95% Unaccounted Mass CI = [0.7878, 2.8122] g',
     'Residual Concentration = (5.8 / 120.0) * 1e6 = 48,333.33 ppm (> LOD 500 ppm)',
   ],
 };

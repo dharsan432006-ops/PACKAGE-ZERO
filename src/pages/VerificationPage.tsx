@@ -79,12 +79,12 @@ export function VerificationPage() {
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#D8E6FB] pb-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-[#172033]">
             Zero-Trace Mass-Balance & Analytical Verification Lab
           </h1>
-          <p className="mt-1 text-sm text-[#64748B]">
+          <p className="mt-1 text-sm text-[#5B6B86]">
             Enforces m₀ = m_recovered + m_residual + m_unaccounted, NIST RSS uncertainty
             propagation, and calibrated LOD/LOQ classification.
           </p>
@@ -94,14 +94,14 @@ export function VerificationPage() {
           <button
             type="button"
             onClick={loadSyntheticDemo}
-            className="rounded border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-[#D97706] hover:bg-amber-100 whitespace-nowrap shrink-0"
+            className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-[#D97706] hover:bg-amber-100 whitespace-nowrap shrink-0"
           >
             Load Synthetic 120 g Failure Demo
           </button>
           <button
             type="button"
             onClick={loadBelowLodPreset}
-            className="rounded border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#172033] hover:border-[#0891B2] whitespace-nowrap shrink-0"
+            className="rounded-xl border border-[#D8E6FB] bg-white px-3.5 py-2 text-xs font-semibold text-[#1E3A9A] hover:border-[#1E3A9A] hover:bg-[#EEF4FF] whitespace-nowrap shrink-0"
           >
             Load Below-LOD Preset
           </button>
@@ -109,7 +109,7 @@ export function VerificationPage() {
       </div>
 
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-[#DC2626]">
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-medium text-[#DC2626]">
           {error}
         </div>
       )}
@@ -118,9 +118,9 @@ export function VerificationPage() {
         {/* Left: Input Assay Form */}
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-lg border border-[#E2E8F0] bg-white p-5 text-xs xl:col-span-5"
+          className="pz-card space-y-4 p-5 text-xs xl:col-span-5"
         >
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2.5">
+          <div className="flex items-center justify-between border-b border-[#E4EEFD] pb-2.5">
             <h2 className="font-display text-sm font-bold text-[#172033] uppercase">
               Gravimetric & Spectroscopic Assay Input
             </h2>
@@ -133,20 +133,20 @@ export function VerificationPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-medium text-[#64748B]">Run / Sample ID</label>
+              <label className="block font-medium text-[#5B6B86]">Run / Sample ID</label>
               <input
                 required
                 value={form.runId}
                 onChange={(e) => setForm({ ...form, runId: e.target.value })}
-                className="mt-1 w-full rounded border border-[#E2E8F0] px-2.5 py-1.5 font-mono"
+                className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block font-medium text-[#64748B]">Data Origin Tag</label>
+              <label className="block font-medium text-[#5B6B86]">Data Origin Tag</label>
               <select
                 value={form.dataOrigin}
                 onChange={(e) => setForm({ ...form, dataOrigin: e.target.value as DataOrigin })}
-                className="mt-1 w-full rounded border border-[#E2E8F0] bg-white px-2.5 py-1.5"
+                className="mt-1 w-full rounded-xl border border-[#D8E6FB] bg-white px-2.5 py-1.5 focus:border-[#1E3A9A] focus:outline-none"
               >
                 <option value="SYNTHETIC_DEMO">SYNTHETIC DEMO</option>
                 <option value="MEASURED_LAB">MEASURED LAB</option>
@@ -156,11 +156,11 @@ export function VerificationPage() {
           </div>
 
           <div>
-            <label className="block font-medium text-[#64748B]">Material Evaluated</label>
+            <label className="block font-medium text-[#5B6B86]">Material Evaluated</label>
             <select
               value={form.materialId}
               onChange={(e) => setForm({ ...form, materialId: e.target.value })}
-              className="mt-1 w-full rounded border border-[#E2E8F0] bg-white px-2.5 py-1.5"
+              className="mt-1 w-full rounded-xl border border-[#D8E6FB] bg-white px-2.5 py-1.5 focus:border-[#1E3A9A] focus:outline-none"
             >
               {materials.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -172,29 +172,29 @@ export function VerificationPage() {
 
           <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="block font-medium text-[#64748B]">Initial m₀ (g)</label>
+              <label className="block font-medium text-[#5B6B86]">Initial m₀ (g)</label>
               <input
                 type="number"
                 step="0.001"
                 min="0.001"
                 value={form.initialMassG}
                 onChange={(e) => setForm({ ...form, initialMassG: Number(e.target.value) })}
-                className="mt-1 w-full rounded border border-[#E2E8F0] px-2 py-1.5 font-mono"
+                className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-2 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block font-medium text-[#64748B]">Recovered (g)</label>
+              <label className="block font-medium text-[#5B6B86]">Recovered (g)</label>
               <input
                 type="number"
                 step="0.001"
                 min="0"
                 value={form.recoveredMassG}
                 onChange={(e) => setForm({ ...form, recoveredMassG: Number(e.target.value) })}
-                className="mt-1 w-full rounded border border-[#E2E8F0] px-2 py-1.5 font-mono"
+                className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-2 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block font-medium text-[#64748B]">Residual (g)</label>
+              <label className="block font-medium text-[#5B6B86]">Residual (g)</label>
               <input
                 type="number"
                 step="0.001"
@@ -203,14 +203,14 @@ export function VerificationPage() {
                 onChange={(e) =>
                   setForm({ ...form, measuredResidualMassG: Number(e.target.value) })
                 }
-                className="mt-1 w-full rounded border border-[#E2E8F0] px-2 py-1.5 font-mono"
+                className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-2 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
             <div>
-              <label className="block text-[11px] font-medium text-[#64748B]">Balance σ (g)</label>
+              <label className="block text-[11px] font-medium text-[#5B6B86]">Balance σ (g)</label>
               <input
                 type="number"
                 step="0.001"
@@ -219,11 +219,29 @@ export function VerificationPage() {
                 onChange={(e) =>
                   setForm({ ...form, balanceUncertaintyG: Number(e.target.value) })
                 }
-                className="mt-1 w-full rounded border border-[#E2E8F0] px-2 py-1.5 font-mono"
+                className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-2 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-[#64748B]">LOD (ppm)</label>
+              <label className="block text-[11px] font-medium text-[#5B6B86]">Sampling σ (g)</label>
+              <input
+                type="number"
+                step="0.001"
+                min="0"
+                value={form.samplingUncertaintyG ?? ''}
+                placeholder="0.12"
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    samplingUncertaintyG:
+                      e.target.value === '' ? undefined : Number(e.target.value),
+                  })
+                }
+                className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-2 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-[#5B6B86]">LOD (ppm)</label>
               <input
                 type="number"
                 step="1"
@@ -232,11 +250,11 @@ export function VerificationPage() {
                 onChange={(e) =>
                   setForm({ ...form, analyticalLodMgPerKg: Number(e.target.value) })
                 }
-                className="mt-1 w-full rounded border border-[#E2E8F0] px-2 py-1.5 font-mono"
+                className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-2 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-[#64748B]">LOQ (ppm)</label>
+              <label className="block text-[11px] font-medium text-[#5B6B86]">LOQ (ppm)</label>
               <input
                 type="number"
                 step="1"
@@ -245,31 +263,32 @@ export function VerificationPage() {
                 onChange={(e) =>
                   setForm({ ...form, analyticalLoqMgPerKg: Number(e.target.value) })
                 }
-                className="mt-1 w-full rounded border border-[#E2E8F0] px-2 py-1.5 font-mono"
+                className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-2 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-medium text-[#64748B]">Tol. (%)</label>
+              <label className="block text-[11px] font-medium text-[#5B6B86]">Tol. (%)</label>
               <input
                 type="number"
                 step="0.1"
                 min="0.1"
+                max="100"
                 value={form.acceptanceTolerancePct}
                 onChange={(e) =>
                   setForm({ ...form, acceptanceTolerancePct: Number(e.target.value) })
                 }
-                className="mt-1 w-full rounded border border-[#E2E8F0] px-2 py-1.5 font-mono"
+                className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-2 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 border-t border-[#E2E8F0] pt-3">
+          <div className="grid grid-cols-2 gap-2 border-t border-[#E4EEFD] pt-3">
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
                 checked={form.gcmsPerformed}
                 onChange={(e) => setForm({ ...form, gcmsPerformed: e.target.checked })}
-                className="accent-[#0891B2]"
+                className="accent-[#1E3A9A]"
               />
               GC-MS Volatile Assay Done
             </label>
@@ -278,7 +297,7 @@ export function VerificationPage() {
                 type="checkbox"
                 checked={form.ftirPerformed}
                 onChange={(e) => setForm({ ...form, ftirPerformed: e.target.checked })}
-                className="accent-[#0891B2]"
+                className="accent-[#1E3A9A]"
               />
               FTIR-ATR Assay Done
             </label>
@@ -289,7 +308,7 @@ export function VerificationPage() {
                 onChange={(e) =>
                   setForm({ ...form, environmentalReleaseConfirmed: e.target.checked })
                 }
-                className="accent-[#0891B2]"
+                className="accent-[#1E3A9A]"
               />
               Containment / Release Checked
             </label>
@@ -300,7 +319,7 @@ export function VerificationPage() {
                 onChange={(e) =>
                   setForm({ ...form, informationReadbackCleared: e.target.checked })
                 }
-                className="accent-[#0891B2]"
+                className="accent-[#1E3A9A]"
               />
               Data Readback Cleared
             </label>
@@ -316,19 +335,19 @@ export function VerificationPage() {
           </div>
 
           <div>
-            <label className="block font-medium text-[#64748B]">Operator Assay Notes</label>
+            <label className="block font-medium text-[#5B6B86]">Operator Assay Notes</label>
             <textarea
               rows={2}
               value={form.operatorNotes}
               onChange={(e) => setForm({ ...form, operatorNotes: e.target.value })}
-              className="mt-1 w-full rounded border border-[#E2E8F0] p-2 text-xs"
+              className="mt-1 w-full rounded-xl border border-[#D8E6FB] p-2.5 text-xs focus:border-[#1E3A9A] focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={!canSubmit || submitting}
-            className="flex w-full items-center justify-center gap-2 rounded bg-[#0891B2] py-2 text-xs font-semibold text-white hover:bg-[#0E7490] disabled:bg-slate-300"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A9A] py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#172E7D] disabled:bg-slate-300"
           >
             <Scale className="h-4 w-4" />
             {submitting ? 'Computing Mass Balance...' : 'Evaluate & Record Verification Assay'}
@@ -338,10 +357,10 @@ export function VerificationPage() {
         {/* Right: Verification Result & Step-by-Step Math */}
         <div className="space-y-5 xl:col-span-7">
           {displayedResult ? (
-            <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+            <div className="pz-card p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E4EEFD] pb-4">
                 <div>
-                  <div className="font-mono text-[11px] font-semibold text-[#64748B]">
+                  <div className="font-mono text-[11px] font-semibold text-[#5B6B86]">
                     {displayedResult.input.runId} · {displayedResult.input.dataOrigin} ·{' '}
                     {displayedResult.modelVersion}
                   </div>
@@ -350,8 +369,8 @@ export function VerificationPage() {
                   </h2>
                 </div>
                 <div
-                  className={`rounded border px-3 py-1.5 font-mono text-xs font-bold ${
-                    statusColors[displayedResult.status] || 'border-[#E2E8F0]'
+                  className={`rounded-xl border px-3 py-1.5 font-mono text-xs font-bold ${
+                    statusColors[displayedResult.status] || 'border-[#D8E6FB]'
                   }`}
                 >
                   {displayedResult.status}
@@ -360,7 +379,7 @@ export function VerificationPage() {
 
               {/* Mass Partition Bar */}
               <div className="mt-4">
-                <div className="flex justify-between text-xs text-[#64748B] font-mono tabular-nums">
+                <div className="flex justify-between text-xs text-[#5B6B86] font-mono tabular-nums">
                   <span>Initial: {displayedResult.input.initialMassG} g</span>
                   <span>
                     Recovered: {displayedResult.input.recoveredMassG} g · Residual:{' '}
@@ -368,7 +387,7 @@ export function VerificationPage() {
                     {displayedResult.unaccountedMassG} g ({displayedResult.massDiscrepancyPct}%)
                   </span>
                 </div>
-                <div className="mt-2 flex h-4 w-full overflow-hidden rounded border border-[#E2E8F0] bg-[#F1F5F9]">
+                <div className="mt-2 flex h-4 w-full overflow-hidden rounded-full border border-[#D8E6FB] bg-[#F2F7FF]">
                   <div
                     className="bg-[#059669]"
                     style={{
@@ -382,7 +401,7 @@ export function VerificationPage() {
                     title="Recovered Mass"
                   />
                   <div
-                    className="bg-[#D97706]"
+                    className="bg-[#F59E0B]"
                     style={{
                       width: `${Math.min(
                         100,
@@ -410,14 +429,14 @@ export function VerificationPage() {
 
               {/* Quantitative Metrics */}
               <div className="mt-4 grid grid-cols-2 gap-3 text-xs font-mono tabular-nums sm:grid-cols-4">
-                <div className="rounded border border-[#E2E8F0] bg-[#F7F9FC] p-2.5">
-                  <div className="font-sans text-[11px] text-[#64748B]">Unaccounted Mass</div>
+                <div className="rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-2.5">
+                  <div className="font-sans text-[11px] text-[#5B6B86]">Unaccounted Mass</div>
                   <div className="mt-0.5 text-sm font-bold text-[#172033]">
                     {displayedResult.unaccountedMassG} g
                   </div>
                 </div>
-                <div className="rounded border border-[#E2E8F0] bg-[#F7F9FC] p-2.5">
-                  <div className="font-sans text-[11px] text-[#64748B]">Discrepancy</div>
+                <div className="rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-2.5">
+                  <div className="font-sans text-[11px] text-[#5B6B86]">Discrepancy</div>
                   <div
                     className={`mt-0.5 text-sm font-bold ${
                       displayedResult.massDiscrepancyPct >
@@ -430,22 +449,69 @@ export function VerificationPage() {
                     {displayedResult.input.acceptanceTolerancePct}%)
                   </div>
                 </div>
-                <div className="rounded border border-[#E2E8F0] bg-[#F7F9FC] p-2.5">
-                  <div className="font-sans text-[11px] text-[#64748B]">Combined σ (95% CI)</div>
+                <div className="rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-2.5">
+                  <div className="font-sans text-[11px] text-[#5B6B86]">Combined σ (95% CI)</div>
                   <div className="mt-0.5 text-sm font-bold text-[#172033]">
                     ±{displayedResult.propagatedUncertaintyG} g
                   </div>
                 </div>
-                <div className="rounded border border-[#E2E8F0] bg-[#F7F9FC] p-2.5">
-                  <div className="font-sans text-[11px] text-[#64748B]">Residual Conc.</div>
-                  <div className="mt-0.5 text-sm font-bold text-[#0891B2]">
+                <div className="rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-2.5">
+                  <div className="font-sans text-[11px] text-[#5B6B86]">Residual Conc.</div>
+                  <div className="mt-0.5 text-sm font-bold text-[#1E3A9A]">
                     {displayedResult.residualPpm} ppm
                   </div>
                 </div>
               </div>
 
+              {/* 4-Component Uncertainty Breakdown */}
+              {displayedResult.uncertaintyBreakdown && (
+                <div className="mt-3 rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-[#172033]">
+                      Separated Quadrature Uncertainty Budget (NIST RSS)
+                    </span>
+                    <span className="font-mono text-[11px] text-[#5B6B86] tabular-nums">
+                      95% CI: [{displayedResult.confidenceInterval95G[0]},{' '}
+                      {displayedResult.confidenceInterval95G[1]}] g
+                    </span>
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2 font-mono text-[11px] tabular-nums sm:grid-cols-5">
+                    <div className="rounded-xl border border-[#E4EEFD] bg-white px-2.5 py-1.5">
+                      <div className="font-sans text-[10px] text-[#5B6B86]">Instrument</div>
+                      <div className="font-semibold text-[#172033]">
+                        ±{displayedResult.uncertaintyBreakdown.instrumentUncertaintyG} g
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-[#E4EEFD] bg-white px-2.5 py-1.5">
+                      <div className="font-sans text-[10px] text-[#5B6B86]">Sampling</div>
+                      <div className="font-semibold text-[#172033]">
+                        ±{displayedResult.uncertaintyBreakdown.samplingUncertaintyG} g
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-[#E4EEFD] bg-white px-2.5 py-1.5">
+                      <div className="font-sans text-[10px] text-[#5B6B86]">Model</div>
+                      <div className="font-semibold text-[#172033]">
+                        ±{displayedResult.uncertaintyBreakdown.modelUncertaintyG} g
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-[#E4EEFD] bg-white px-2.5 py-1.5">
+                      <div className="font-sans text-[10px] text-[#5B6B86]">Parameter</div>
+                      <div className="font-semibold text-[#172033]">
+                        ±{displayedResult.uncertaintyBreakdown.parameterUncertaintyG} g
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-[#1E3A9A]/30 bg-[#EEF4FF] px-2.5 py-1.5">
+                      <div className="font-sans text-[10px] text-[#1E3A9A]">Combined σ</div>
+                      <div className="font-bold text-[#1E3A9A]">
+                        ±{displayedResult.uncertaintyBreakdown.combinedUncertaintyG} g
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Analytical LOD/LOQ Interpretation */}
-              <div className="mt-4 rounded border border-[#E2E8F0] bg-[#F7F9FC] p-3 text-xs">
+              <div className="mt-4 rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-3 text-xs">
                 <div className="font-semibold text-[#172033]">
                   Analytical Limit Interpretation (LOD {displayedResult.input.analyticalLodMgPerKg}{' '}
                   ppm / LOQ {displayedResult.input.analyticalLoqMgPerKg} ppm)
@@ -457,7 +523,7 @@ export function VerificationPage() {
               <div className="mt-4 grid gap-4 md:grid-cols-2 text-xs">
                 <div>
                   <div className="font-semibold text-[#172033]">Status Rationale</div>
-                  <ul className="mt-1.5 space-y-1.5 text-[#64748B]">
+                  <ul className="mt-1.5 space-y-1.5 text-[#5B6B86]">
                     {displayedResult.statusRationale.map((r, i) => (
                       <li key={i} className="flex items-start gap-1.5">
                         {displayedResult.status === 'VERIFIED_WITHIN_DETECTION_LIMITS' ? (
@@ -479,7 +545,7 @@ export function VerificationPage() {
 
                 <div>
                   <div className="font-semibold text-[#172033]">Explicit Calculation Steps</div>
-                  <div className="mt-1.5 space-y-1 rounded border border-[#E2E8F0] bg-[#F7F9FC] p-2.5 font-mono text-[11px] text-[#172033]">
+                  <div className="mt-1.5 space-y-1 rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-2.5 font-mono text-[11px] text-[#172033]">
                     {displayedResult.calculationSteps.map((step, i) => (
                       <div key={i}>{step}</div>
                     ))}
@@ -488,39 +554,39 @@ export function VerificationPage() {
               </div>
             </div>
           ) : (
-            <div className="rounded-lg border border-dashed border-[#E2E8F0] bg-white p-8 text-center text-xs text-[#64748B]">
+            <div className="rounded-2xl border border-dashed border-[#D8E6FB] bg-white p-8 text-center text-xs text-[#5B6B86]">
               No verification assay selected. Submit the form on the left or load the Synthetic 120 g
               Failure Demo.
             </div>
           )}
 
           {/* Verification Ledger */}
-          <div className="rounded-lg border border-[#E2E8F0] bg-white p-5">
+          <div className="pz-card p-5">
             <h3 className="font-display text-sm font-bold text-[#172033] uppercase">
               Stored Verification Ledger ({verifications.length})
             </h3>
             {verifications.length === 0 ? (
-              <div className="mt-3 text-xs text-[#64748B]">No verification records stored yet.</div>
+              <div className="mt-3 text-xs text-[#5B6B86]">No verification records stored yet.</div>
             ) : (
-              <div className="mt-3 divide-y divide-[#E2E8F0] text-xs">
+              <div className="mt-3 divide-y divide-[#E4EEFD] text-xs">
                 {verifications.map((v) => (
                   <button
                     key={v.id}
                     type="button"
                     onClick={() => setSelectedId(v.id)}
-                    className={`flex w-full flex-wrap items-center justify-between gap-2 py-2.5 text-left transition-colors ${
-                      displayedResult?.id === v.id ? 'bg-cyan-50/50 px-2' : 'hover:bg-[#F7F9FC] px-2'
+                    className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-xl py-2.5 text-left transition-colors ${
+                      displayedResult?.id === v.id ? 'bg-[#EEF4FF] px-3' : 'hover:bg-[#F2F7FF] px-3'
                     }`}
                   >
                     <div>
                       <span className="font-mono font-semibold text-[#172033]">
                         {v.input.runId}
                       </span>{' '}
-                      <span className="text-[#64748B]">· {v.input.dataOrigin}</span>
+                      <span className="text-[#5B6B86]">· {v.input.dataOrigin}</span>
                     </div>
                     <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums">
                       <span>{v.massDiscrepancyPct}% discr.</span>
-                      <span className="font-semibold text-[#0891B2]">{v.status}</span>
+                      <span className="font-semibold text-[#1E3A9A]">{v.status}</span>
                     </div>
                   </button>
                 ))}

@@ -4,6 +4,11 @@ import http from 'http';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { SCIENTIFIC_MODEL_REGISTRY } from './src/shared/modelRegistry';
+import {
+  ENGINE_PARAMETER_PROVENANCE,
+  getAllParameterProvenance,
+  PATHWAY_PARAMETER_PROVENANCE,
+} from './src/shared/parameterProvenance';
 import { hasPermission } from './src/shared/rbac';
 import {
   compareTerminationPathways,
@@ -11,23 +16,28 @@ import {
   computeProtection,
   computeSensitivityAnalysis,
   ENGINE_VERSION,
+  evaluateModelValidation,
   resolveMaterial,
   runDeterministicAssistantAnalysis,
   runLifecycleSimulation,
+  runMultiParameterOptimization,
   verifyFinalMaterialState,
 } from './src/server/engines';
 import {
+  exportServerAuditJson,
   getRequestIdentity,
   getServerAuditLogs,
   issueDemoSessionToken,
   recordServerAudit,
   requireAuth,
   requirePermission,
-  sanitizeRoles,
+  validateRolesStrict,
 } from './src/server/rbacMiddleware';
 import type {
   ExperimentProtocol,
   MaterialCandidate,
+  ModelValidationRequest,
+  OptimizationRequest,
   PackageConfiguration,
   SensitivityAnalysisResponse,
   TerminationPathwayId,
@@ -53,32 +63,65 @@ export function createApp() {
   app.post('/api/auth/session', (req, res) => {
     const { actorName, roles } = req.body as {
       actorName?: string;
-      roles?: UserRole[];
+      roles?: unknown;
     };
-    const safeRoles = sanitizeRoles(roles);
+    const requestedRoles = roles === undefined ? ['RESEARCHER'] : roles;
+    const check = validateRolesStrict(requestedRoles);
     const cleanActor = String(actorName || 'Workspace Researcher').replace(/[<>]/g, '').slice(0, 80);
-    const token = issueDemoSessionToken(cleanActor, safeRoles);
 
-    recordServerAudit({
-      actorName: cleanActor,
-      actorRoles: safeRoles,
-      action: 'DEMO_SESSION_ISSUED',
-      resource: 'auth-session',
-      outcome: 'ALLOWED',
-      details: `Issued server-signed demo session token for [${safeRoles.join(', ')}].`,
-    });
+    if (!check.valid) {
+      recordServerAudit(
+        {
+          actorName: cleanActor,
+          actorRoles: [],
+          action: 'DEMO_SESSION_REJECTED',
+          resource: 'auth-session',
+          outcome: 'DENIED',
+          details: `Rejected invalid or empty role selection: ${check.invalidRoles.join(', ')}.`,
+        },
+        req
+      );
+      res.status(400).json({
+        error: 'Invalid Role Selection',
+        message: `Unsupported role(s): ${check.invalidRoles.join(', ')}. Valid roles: RESEARCHER, ENGINEER, LAB_OPERATOR, SUPERVISOR, INDUSTRIAL_ANALYST, ADMIN.`,
+      });
+      return;
+    }
+
+    const token = issueDemoSessionToken(cleanActor, check.roles);
+
+    recordServerAudit(
+      {
+        actorName: cleanActor,
+        actorRoles: check.roles,
+        action: 'DEMO_SESSION_ISSUED',
+        resource: 'auth-session',
+        outcome: 'ALLOWED',
+        details: `Issued server-signed demo session token for [${check.roles.join(', ')}].`,
+        newValue: { roles: check.roles },
+      },
+      req
+    );
 
     res.json({
       token,
       actorName: cleanActor,
-      roles: safeRoles,
+      roles: check.roles,
       simulatedAuth: true,
-      note: 'Single-browser demonstration authentication backed by server-side HMAC signature verification.',
+      note: 'Single-browser demonstration authentication backed by server-side HMAC signature verification. Production deployment requires external IdP/OIDC + persistent database.',
     });
   });
 
   app.get('/api/models', (_req, res) => {
     res.json({ models: SCIENTIFIC_MODEL_REGISTRY });
+  });
+
+  app.get('/api/parameters', (_req, res) => {
+    res.json({
+      engineParameters: ENGINE_PARAMETER_PROVENANCE,
+      pathwayParameters: PATHWAY_PARAMETER_PROVENANCE,
+      allParameters: getAllParameterProvenance(),
+    });
   });
 
   // Engine 1 & 2: Formation + Protection evaluation (design configuration permission)
@@ -151,23 +194,37 @@ export function createApp() {
 
         const identity = getRequestIdentity(req)!;
         const material = resolveMaterial(config?.materialId, customMaterials);
+        const tempVal = terminationTempC === undefined ? 65 : Number(terminationTempC);
+        const seedVal = seed === undefined ? 202611 : Number(seed);
+        const iterVal = iterations === undefined ? 400 : Number(iterations);
+
         const simulation = runLifecycleSimulation(
           config,
           material,
           pathwayId,
-          Number(terminationTempC) || 65,
-          Number(seed) || 202611,
-          Number(iterations) || 400
+          tempVal,
+          seedVal,
+          iterVal
         );
 
-        recordServerAudit({
-          actorName: identity.actorName,
-          actorRoles: identity.roles,
-          action: 'SIMULATION_EXECUTED',
-          resource: simulation.id,
-          outcome: 'ALLOWED',
-          details: `Executed lifecycle simulation for ${material.name} via ${pathwayId} (seed=${simulation.seed}, N=${simulation.iterations}).`,
-        });
+        recordServerAudit(
+          {
+            actorName: identity.actorName,
+            actorRoles: identity.roles,
+            action: 'SIMULATION_EXECUTED',
+            resource: simulation.id,
+            outcome: 'ALLOWED',
+            details: `Executed lifecycle simulation for ${material.name} via ${pathwayId} (seed=${simulation.seed}, N=${simulation.iterations}).`,
+            newValue: {
+              materialId: material.id,
+              pathwayId,
+              seed: simulation.seed,
+              iterations: simulation.iterations,
+              finalRemainingMassG: simulation.summary.finalRemainingMassG,
+            },
+          },
+          req
+        );
 
         res.json({ simulation });
       } catch (err) {
@@ -211,9 +268,9 @@ export function createApp() {
         const pathways = compareTerminationPathways(
           Number(initialMassG),
           material,
-          Number(terminationTempC) || 60,
+          terminationTempC === undefined ? 60 : Number(terminationTempC),
           Number(durationMin),
-          Number(seed) || 42026,
+          seed === undefined ? 42026 : Number(seed),
           envBoundary
         );
         res.json({ material, pathways });
@@ -250,7 +307,7 @@ export function createApp() {
           config,
           material,
           pathwayId,
-          Number(terminationTempC) || 65,
+          terminationTempC === undefined ? 65 : Number(terminationTempC),
           targetMetric
         );
         res.json({ sensitivity });
@@ -258,6 +315,48 @@ export function createApp() {
         res.status(400).json({
           error: 'Sensitivity Error',
           message: err instanceof Error ? err.message : 'Unable to compute sensitivity.',
+        });
+      }
+    }
+  );
+
+  // Model Validation Laboratory endpoint
+  app.post(
+    '/api/engines/validate-model',
+    requirePermission('simulation:view', 'model-validation-lab'),
+    (req, res) => {
+      try {
+        const { request, customMaterials } = req.body as {
+          request: ModelValidationRequest;
+          customMaterials?: MaterialCandidate[];
+        };
+        const validation = evaluateModelValidation(request, customMaterials);
+        res.json({ validation });
+      } catch (err) {
+        res.status(400).json({
+          error: 'Model Validation Error',
+          message: err instanceof Error ? err.message : 'Unable to evaluate validation dataset.',
+        });
+      }
+    }
+  );
+
+  // Multi-Parameter Optimization Pareto Sweep endpoint
+  app.post(
+    '/api/engines/optimize',
+    requirePermission('simulation:run', 'design-optimization'),
+    (req, res) => {
+      try {
+        const { request, customMaterials } = req.body as {
+          request: OptimizationRequest;
+          customMaterials?: MaterialCandidate[];
+        };
+        const optimization = runMultiParameterOptimization(request, customMaterials);
+        res.json({ optimization });
+      } catch (err) {
+        res.status(400).json({
+          error: 'Optimization Error',
+          message: err instanceof Error ? err.message : 'Unable to run multi-parameter sweep.',
         });
       }
     }
@@ -273,14 +372,22 @@ export function createApp() {
         const identity = getRequestIdentity(req)!;
         const verification = verifyFinalMaterialState(input);
 
-        recordServerAudit({
-          actorName: identity.actorName,
-          actorRoles: identity.roles,
-          action: 'VERIFICATION_SUBMITTED',
-          resource: verification.id,
-          outcome: 'ALLOWED',
-          details: `Verified ${verification.input.runId}: ${verification.status} (discrepancy ${verification.massDiscrepancyPct}%).`,
-        });
+        recordServerAudit(
+          {
+            actorName: identity.actorName,
+            actorRoles: identity.roles,
+            action: 'VERIFICATION_SUBMITTED',
+            resource: verification.id,
+            outcome: 'ALLOWED',
+            details: `Verified ${verification.input.runId}: ${verification.status} (discrepancy ${verification.massDiscrepancyPct}%).`,
+            newValue: {
+              runId: verification.input.runId,
+              status: verification.status,
+              massDiscrepancyPct: verification.massDiscrepancyPct,
+            },
+          },
+          req
+        );
 
         res.json({ verification });
       } catch (err) {
@@ -345,14 +452,17 @@ export function createApp() {
 
     const required = permMap[actionType];
     if (!required || !hasPermission(identity.roles, required)) {
-      recordServerAudit({
-        actorName: identity.actorName,
-        actorRoles: identity.roles,
-        action: `EXPERIMENT_${actionType}`,
-        resource: experiment?.id || 'experiment',
-        outcome: 'DENIED',
-        details: `Denied '${actionType}' for verified roles [${identity.roles.join(', ')}].`,
-      });
+      recordServerAudit(
+        {
+          actorName: identity.actorName,
+          actorRoles: identity.roles,
+          action: `EXPERIMENT_${actionType}`,
+          resource: experiment?.id || 'experiment',
+          outcome: 'DENIED',
+          details: `Denied '${actionType}' for verified roles [${identity.roles.join(', ')}].`,
+        },
+        req
+      );
       res.status(403).json({
         error: 'Forbidden',
         message: `Role(s) [${identity.roles.join(', ')}] lack permission '${required}'.`,
@@ -366,14 +476,18 @@ export function createApp() {
       !identity.roles.includes('SUPERVISOR') &&
       !identity.roles.includes('ADMIN')
     ) {
-      recordServerAudit({
-        actorName: identity.actorName,
-        actorRoles: identity.roles,
-        action: 'EXPERIMENT_EDIT_APPROVED',
-        resource: experiment.id,
-        outcome: 'DENIED',
-        details: 'Attempted to modify an approved protocol without Supervisor/Admin authority.',
-      });
+      recordServerAudit(
+        {
+          actorName: identity.actorName,
+          actorRoles: identity.roles,
+          action: 'EXPERIMENT_EDIT_APPROVED',
+          resource: experiment.id,
+          outcome: 'DENIED',
+          details: 'Attempted to modify an approved protocol without Supervisor/Admin authority.',
+          previousValue: { status: experiment.status },
+        },
+        req
+      );
       res.status(403).json({
         error: 'Protocol Locked',
         message: 'Approved protocols require SUPERVISOR or ADMIN review before modification.',
@@ -381,14 +495,18 @@ export function createApp() {
       return;
     }
 
-    const auditEntry = recordServerAudit({
-      actorName: identity.actorName,
-      actorRoles: identity.roles,
-      action: `EXPERIMENT_${actionType}`,
-      resource: experiment?.id || 'new-experiment',
-      outcome: 'ALLOWED',
-      details: `Authorized '${actionType}' on '${experiment?.title || 'protocol'}'.`,
-    });
+    const auditEntry = recordServerAudit(
+      {
+        actorName: identity.actorName,
+        actorRoles: identity.roles,
+        action: `EXPERIMENT_${actionType}`,
+        resource: experiment?.id || 'new-experiment',
+        outcome: 'ALLOWED',
+        details: `Authorized '${actionType}' on '${experiment?.title || 'protocol'}'.`,
+        previousValue: experiment ? { status: experiment.status } : undefined,
+      },
+      req
+    );
 
     res.json({ authorized: true, auditEntry });
   });
@@ -399,20 +517,42 @@ export function createApp() {
     (req, res) => {
       const identity = getRequestIdentity(req)!;
       const { format, title } = req.body as { format?: string; title?: string };
-      const auditEntry = recordServerAudit({
-        actorName: identity.actorName,
-        actorRoles: identity.roles,
-        action: `REPORT_EXPORT_${String(format || 'CSV').toUpperCase()}`,
-        resource: String(title || 'technical-report'),
-        outcome: 'ALLOWED',
-        details: `Authorized ${format || 'CSV'} technical report export.`,
-      });
+      const auditEntry = recordServerAudit(
+        {
+          actorName: identity.actorName,
+          actorRoles: identity.roles,
+          action: `REPORT_EXPORT_${String(format || 'CSV').toUpperCase()}`,
+          resource: String(title || 'technical-report'),
+          outcome: 'ALLOWED',
+          details: `Authorized ${format || 'CSV'} technical report export.`,
+        },
+        req
+      );
       res.json({ authorized: true, auditEntry });
     }
   );
 
   app.get('/api/audit', requirePermission('audit:read', 'audit-logs'), (_req, res) => {
     res.json({ logs: getServerAuditLogs() });
+  });
+
+  app.get('/api/audit/export', requirePermission('audit:read', 'audit-logs-export'), (req, res) => {
+    const identity = getRequestIdentity(req)!;
+    recordServerAudit(
+      {
+        actorName: identity.actorName,
+        actorRoles: identity.roles,
+        action: 'AUDIT_LOG_EXPORTED',
+        resource: 'audit-logs',
+        outcome: 'ALLOWED',
+        details: 'Exported JSON snapshot of backend append-oriented audit log.',
+      },
+      req
+    );
+    res
+      .type('application/json')
+      .setHeader('Content-Disposition', 'attachment; filename="package-zero-audit-log.json"')
+      .send(exportServerAuditJson());
   });
 
   return app;

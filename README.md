@@ -10,8 +10,16 @@ PACKAGE-ZERO is a deterministic computational research platform investigating wh
 
 - **Frontend:** React 19, Vite (`^8.3.0`), TypeScript, Tailwind CSS v4, Three.js (`^0.187.0`), Recharts, jsPDF, Lucide React.
 - **Backend:** Node.js, Express (`^4.21.2`), TypeScript (`tsx server.ts`) on port `3000`.
-- **Scientific Compute:** Deterministic TypeScript engines (`src/server/engines.ts`) with SI internal unit handling, seeded Mulberry32 + Box-Muller Monte Carlo sampling, sensitivity perturbation, and mass-balance verification.
-- **Persistence & Security:** Versioned `localStorage` (`package_zero_workspace_v2`, JSON backup/restore) paired with server-issued HMAC-SHA256 demonstration session tokens (`POST /api/auth/session`) and backend RBAC middleware (`src/server/rbacMiddleware.ts`).
+- **Scientific Compute:** Deterministic TypeScript engines (`src/server/engines.ts`) with SI internal unit handling, explicit `ScientificParameter` provenance (`src/shared/parameterProvenance.ts`), seeded Mulberry32 + Box-Muller Monte Carlo sampling, sensitivity perturbation, model validation metrics, Pareto optimization sweeps, and 4-component NIST RSS mass-balance verification.
+- **Persistence & Security:** Versioned `localStorage` (`package_zero_workspace_v2`, JSON backup/restore) paired with server-issued HMAC-SHA256 demonstration session tokens (`POST /api/auth/session`), strict role validation, backend RBAC middleware (`src/server/rbacMiddleware.ts`), and an `AuditStorageProvider` (`InMemoryAuditStorageProvider`, exportable via `GET /api/audit/export`).
+
+## Key Scientific & Research Capabilities
+
+- **Material & Citation Provenance (`MaterialsPage`):** Separates verified literature baselines from unverified composite estimates (`mat-pva-mcc` explicitly flags Gaaz et al. 2015 as studying PVA/HNT nanocomposites rather than PVA/MCC and keeps unverified WVTR as `null`).
+- **Model Validation Laboratory (`POST /api/engines/validate-model`):** Evaluates predicted vs. reference points using MAE, RMSE, guarded MAPE, and guarded $R^2$ alongside residual plots.
+- **Simulation Comparison Workspace (`SimulatorPage`):** Side-by-side input parameter diffs, model/dataset version mismatch warnings, signed output deltas, and deterministic causal attribution.
+- **Multi-Parameter Pareto Optimization (`POST /api/engines/optimize`):** Sweeps material, wall thickness, and infill fraction against mechanical protection constraints to identify non-dominated Pareto-optimal designs without collapsing objectives into an arbitrary scalar score.
+- **Parameter Ledger & Provenance API (`GET /api/parameters`):** Exposes all engine constants and pathway assumptions with `sourceType`, `uncertainty`, `assumptions`, and `evidenceMaturity`, included in CSV/PDF/JSON reproducibility bundles.
 
 ## Installation & Running
 
@@ -36,6 +44,7 @@ The workspace defaults to **Synthetic Demo Mode** (switchable to **Clean Researc
 
 ## Known Prototype Limitations
 
-- **Single-Browser Storage:** `localStorage` is browser-editable and non-tamper-proof; production deployments require an external authenticated database.
-- **Simulated Demo Auth:** Role switching uses a server-signed HMAC bearer token for RBAC demonstration without an enterprise identity provider.
+- **Single-Browser Storage & Ephemeral Audit Log:** `localStorage` is browser-editable and non-tamper-proof, and the backend `InMemoryAuditStorageProvider` resets on server restart; production deployments require an external authenticated database and append-only WORM audit storage.
+- **Simulated Demo Auth:** Role switching uses a server-signed HMAC bearer token for RBAC demonstration without an enterprise OIDC/IdP provider.
 - **Reduced-Order Physics:** Protection mechanics use 1D shock, Euler-Bernoulli beam bending, and lumped thermal capacitance rather than nonlinear 3D finite-element analysis.
+

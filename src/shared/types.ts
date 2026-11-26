@@ -58,6 +58,39 @@ export type VerificationStatus =
   | 'FAILED_MASS_BALANCE'
   | 'INSUFFICIENT_EVIDENCE';
 
+export type ParameterSourceType =
+  | 'EXPERIMENTALLY_MEASURED'
+  | 'LITERATURE_DERIVED'
+  | 'ENGINEERING_ESTIMATE'
+  | 'ILLUSTRATIVE_ASSUMPTION'
+  | 'UNKNOWN';
+
+export type EvidenceMaturity =
+  | 'EXPERIMENTAL_DATA'
+  | 'LITERATURE_VALUE'
+  | 'CALCULATED_MODEL_OUTPUT'
+  | 'ENGINEERING_ESTIMATE'
+  | 'SYNTHETIC_DEMO_RECORD';
+
+export interface ScientificParameter {
+  id: string;
+  name: string;
+  symbol: string;
+  value: number | null;
+  unit: string;
+  sourceType: ParameterSourceType;
+  sourceReference: string;
+  uncertainty: string;
+  assumptions: string;
+  evidenceMaturity: EvidenceMaturity;
+  appliesToModelIds: string[];
+}
+
+export type ReferenceVerificationStatus =
+  | 'LITERATURE_VERIFIED'
+  | 'REQUIRES_DOI_VERIFICATION'
+  | 'SCOPE_MISMATCH_FLAGGED';
+
 export interface MaterialReference {
   title: string;
   authors: string;
@@ -65,6 +98,9 @@ export interface MaterialReference {
   year: number;
   urlOrDoi: string | null;
   supportedProperties: string;
+  materialsStudied: string;
+  experimentalConditions: string;
+  verificationStatus: ReferenceVerificationStatus;
 }
 
 export interface MaterialCandidate {
@@ -76,6 +112,9 @@ export interface MaterialCandidate {
   dataOrigin: DataOrigin;
   confidenceLevel: 'HIGH' | 'MODERATE' | 'PRELIMINARY';
   dataProvenance: string;
+  pureComponentBaselineNote?: string;
+  unverifiedProperties?: string[];
+  requiresVerification?: boolean;
   references: MaterialReference[];
   densityGPerCm3: number;
   youngsModulusMPa: number | null;
@@ -136,6 +175,32 @@ export interface PackageConfiguration {
   soilExposureActive?: boolean;
 }
 
+export type ModelValidationStatus =
+  | 'MATHEMATICALLY_TESTED'
+  | 'LITERATURE_SUPPORTED'
+  | 'EXPERIMENTALLY_VALIDATED'
+  | 'REDUCED_ORDER_ESTIMATE'
+  | 'NOT_VALIDATED';
+
+export interface ValidationErrorMetrics {
+  mae: number;
+  rmse: number;
+  mapePct: number | null;
+  r2: number | null;
+  sampleCount: number;
+}
+
+export interface ValidationRecord {
+  validationDataset: string;
+  dataOrigin: DataOrigin;
+  referenceValues: number[];
+  predictedValues: number[];
+  units: string;
+  errorMetrics: ValidationErrorMetrics;
+  testDate: string;
+  validationNotes: string;
+}
+
 export interface ModelCalculationMetadata {
   modelId: string;
   modelName: string;
@@ -144,9 +209,12 @@ export interface ModelCalculationMetadata {
   inputUnits: string;
   outputUnits: string;
   validityRange: string;
-  validationStatus: 'ANALYTICALLY_VERIFIED' | 'REDUCED_ORDER_ESTIMATE' | 'LITERATURE_CALIBRATED';
+  validationStatus: ModelValidationStatus;
+  requiredParameters: string[];
+  evidenceProvenance: string;
   assumptions: string[];
   limitations: string[];
+  validationRecords: ValidationRecord[];
 }
 
 export interface ComponentMassBreakdown {
@@ -301,6 +369,11 @@ export interface LifecycleSimulationRun {
   initialPackageMassG: number;
   terminationPathway: TerminationPathwayId;
   terminationTempC: number;
+  parameterSnapshot?: {
+    config: PackageConfiguration;
+    parameterIds: string[];
+    units: Record<string, string>;
+  };
   snapshots: LifecycleStageSnapshot[];
   kineticCurve: Array<{
     timeMin: number;
@@ -346,6 +419,7 @@ export interface TerminationPathwayResult {
   uncertainty95PctG: number;
   kEffectivePerMin: number;
   feasibleForMaterial: boolean;
+  parameterProvenance?: ScientificParameter[];
 }
 
 export interface VerificationInput {
@@ -356,6 +430,7 @@ export interface VerificationInput {
   recoveredMassG: number;
   measuredResidualMassG: number;
   balanceUncertaintyG: number;
+  samplingUncertaintyG?: number;
   analyticalLodMgPerKg: number;
   analyticalLoqMgPerKg: number;
   acceptanceTolerancePct: number;
@@ -368,6 +443,14 @@ export interface VerificationInput {
   operatorNotes: string;
 }
 
+export interface VerificationUncertaintyBreakdown {
+  instrumentUncertaintyG: number;
+  samplingUncertaintyG: number;
+  modelUncertaintyG: number;
+  parameterUncertaintyG: number;
+  combinedUncertaintyG: number;
+}
+
 export interface VerificationResult {
   id: string;
   timestamp: string;
@@ -376,6 +459,7 @@ export interface VerificationResult {
   unaccountedMassG: number;
   massDiscrepancyPct: number;
   propagatedUncertaintyG: number;
+  uncertaintyBreakdown?: VerificationUncertaintyBreakdown;
   confidenceInterval95G: [number, number];
   residualPpm: number;
   belowLod: boolean;
@@ -432,6 +516,7 @@ export interface ExperimentProtocol {
 
 export interface AuditLogEntry {
   id: string;
+  eventId?: string;
   timestamp: string;
   actorName: string;
   actorRoles: UserRole[];
@@ -440,6 +525,13 @@ export interface AuditLogEntry {
   outcome: 'ALLOWED' | 'DENIED';
   source: 'BACKEND_SERVER' | 'BROWSER_SESSION_CACHE';
   details: string;
+  previousValue?: unknown;
+  newValue?: unknown;
+  requestContext?: {
+    method?: string;
+    path?: string;
+    ip?: string;
+  };
 }
 
 export interface SensitivityParameterResult {
@@ -458,6 +550,91 @@ export interface SensitivityAnalysisResponse {
   targetUnits: string;
   baselineValue: number;
   rankedParameters: SensitivityParameterResult[];
+}
+
+export interface ModelValidationDataPoint {
+  label: string;
+  referenceValue: number;
+  predictedValue: number;
+  residual: number;
+  absError: number;
+  pctError: number | null;
+}
+
+export interface ModelValidationRequest {
+  datasetName: string;
+  modelId: string;
+  dataOrigin: DataOrigin;
+  units: string;
+  points: Array<{
+    label: string;
+    referenceValue: number;
+    predictedValue?: number;
+    timeMin?: number;
+    initialMassG?: number;
+    terminationTempC?: number;
+    materialId?: string;
+    pathwayId?: TerminationPathwayId;
+  }>;
+  notes?: string;
+}
+
+export interface ModelValidationResponse {
+  datasetName: string;
+  modelId: string;
+  dataOrigin: DataOrigin;
+  units: string;
+  evaluatedAt: string;
+  points: ModelValidationDataPoint[];
+  metrics: ValidationErrorMetrics;
+  interpretationNotes: string[];
+}
+
+export interface OptimizationCandidate {
+  id: string;
+  materialId: string;
+  materialName: string;
+  wallThicknessMm: number;
+  infillFraction: number;
+  totalPackageMassG: number;
+  estimatedPeakG: number;
+  compressionSafetyFactor: number;
+  totalEnergyKJ: number;
+  finalRemainingMassG: number;
+  recoveryEfficiencyPct: number;
+  feasible: boolean;
+  paretoOptimal: boolean;
+  constraintNotes: string[];
+}
+
+export interface OptimizationRequest {
+  config: PackageConfiguration;
+  pathwayId: TerminationPathwayId;
+  terminationTempC: number;
+  materialIds?: string[];
+  wallMinMm?: number;
+  wallMaxMm?: number;
+  wallSteps?: number;
+  infillMin?: number;
+  infillMax?: number;
+  infillSteps?: number;
+  maxPeakGOverride?: number;
+  minCompressionSfOverride?: number;
+}
+
+export interface OptimizationResponse {
+  evaluatedCount: number;
+  feasibleCount: number;
+  paretoCount: number;
+  constraints: {
+    maxPeakG: number;
+    minCompressionSafetyFactor: number;
+    pathwayId: TerminationPathwayId;
+    terminationTempC: number;
+  };
+  assumptions: string[];
+  candidates: OptimizationCandidate[];
+  paretoFrontier: OptimizationCandidate[];
 }
 
 export interface AssistantFinding {
