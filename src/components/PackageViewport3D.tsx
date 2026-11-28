@@ -1,9 +1,16 @@
-import { ChevronDown, ChevronUp, Layers, RotateCcw } from 'lucide-react';
+import { ChevronDown, ChevronUp, Layers, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { MaterialCandidate, PackageConfiguration, ProtectionResult } from '../shared/types';
+import {
+  buildPackageAssembly,
+  computePackageDimensions,
+  type PackageDimensions,
+} from './three/packageGeometry';
+import { createPackageMaterials, type OverlayMode } from './three/packageMaterials';
+import { createProceduralTextures } from './three/proceduralTextures';
 
 export type ViewportComponentKey =
   | 'shell'
@@ -34,11 +41,10 @@ interface PackageViewport3DProps {
 }
 
 type ViewPreset = 'iso' | 'top' | 'side' | 'front';
-type OverlayMode = 'material' | 'stress' | 'thermal' | 'moisture';
 type CameraMode = 'perspective' | 'orthographic';
 
 const _camTargetPos = new THREE.Vector3();
-const _dummy = new THREE.Object3D();
+const _orbitTargetGoal = new THREE.Vector3();
 const _pointer = new THREE.Vector2();
 
 function detectSoftwareGl(): boolean {
@@ -56,6 +62,59 @@ function detectSoftwareGl(): boolean {
   }
 }
 
+function disposeGroupChildren(grp: THREE.Group): void {
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.Material>();
+
+  grp.traverse((obj) => {
+    const mesh = obj as THREE.Mesh | THREE.LineSegments;
+    if (mesh.geometry) {
+      geometries.add(mesh.geometry);
+    }
+    const mat = (obj as THREE.Mesh).material;
+    if (Array.isArray(mat)) {
+      mat.forEach((m) => materials.add(m));
+    } else if (mat) {
+      materials.add(mat);
+    }
+  });
+
+  while (grp.children.length > 0) {
+    grp.remove(grp.children[0]);
+  }
+
+  geometries.forEach((g) => g.dispose());
+  materials.forEach((m) => m.dispose());
+}
+
+function computePresetPosition(
+  preset: ViewPreset,
+  dim: PackageDimensions,
+  aspect: number,
+  out: THREE.Vector3,
+  targetOut: THREE.Vector3
+): number {
+  const radius = Math.max(1.0, Math.hypot(dim.outerL, dim.outerH, dim.outerW) * 0.54);
+  const centerY = dim.outerH * 0.48;
+  const vFov = THREE.MathUtils.degToRad(35);
+  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * Math.max(0.5, aspect));
+  const limitingHalfFov = Math.min(vFov, hFov) * 0.5;
+  const dist = (radius / Math.sin(limitingHalfFov)) * 1.14;
+  targetOut.set(0, centerY, 0);
+
+  if (preset === 'iso') {
+    out.set(dist * 0.58, centerY + dist * 0.43, dist * 0.68);
+  } else if (preset === 'top') {
+    out.set(0.01, centerY + dist * 0.96, 0.01);
+  } else if (preset === 'side') {
+    out.set(dist * 0.95, centerY + dist * 0.18, 0);
+  } else {
+    out.set(0, centerY + dist * 0.22, dist * 0.95);
+  }
+
+  return radius;
+}
+
 export function PackageViewport3D({
   config,
   material,
@@ -65,13 +124,16 @@ export function PackageViewport3D({
   onSelectPart,
 }: PackageViewport3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const [explode, setExplode] = useState(0.24);
+  const [explode, setExplode] = useState(0);
   const [cutaway, setCutaway] = useState(true);
   const [overlayMode, setOverlayMode] = useState<OverlayMode>('material');
   const [cameraMode, setCameraMode] = useState<CameraMode>('perspective');
   const [preset, setPreset] = useState<ViewPreset>('iso');
   const [dockCollapsed, setDockCollapsed] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [webglFallback, setWebglFallback] = useState(false);
+
+  const initialDim = computePackageDimensions(config);
 
   const stateRef = useRef({
     config,
@@ -84,6 +146,7 @@ export function PackageViewport3D({
     overlayMode,
     cameraMode,
     preset,
+    dimensions: initialDim,
     cameraTransitionActive: false,
   });
 
@@ -148,49 +211,61 @@ export function PackageViewport3D({
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.04;
+    renderer.toneMappingExposure = 1.0;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const width = container.clientWidth || 720;
-    const height = container.clientHeight || 480;
+    const height = container.clientHeight || 520;
+    const aspect = width / height;
     renderer.setSize(width, height);
     container.appendChild(canvas);
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0xeff5ff);
-    scene.fog = new THREE.Fog(0xeff5ff, 14, 34);
+    scene.background = new THREE.Color(0xeef2f7);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const envTex = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
     pmremGenerator.dispose();
 
-    const perspCam = new THREE.PerspectiveCamera(38, width / height, 0.1, 120);
-    perspCam.position.set(4.8, 3.6, 5.4);
+    const textures = createProceduralTextures(renderer.capabilities.getMaxAnisotropy());
 
-    const aspect = width / height;
-    const frustumHalf = 3.2;
-    const orthoCam = new THREE.OrthographicCamera(
-      -frustumHalf * aspect,
-      frustumHalf * aspect,
-      frustumHalf,
-      -frustumHalf,
-      0.1,
-      120
+    const initPos = new THREE.Vector3();
+    const initTarget = new THREE.Vector3();
+    const initRadius = computePresetPosition(
+      stateRef.current.preset,
+      stateRef.current.dimensions,
+      aspect,
+      initPos,
+      initTarget
     );
-    orthoCam.position.copy(perspCam.position);
+
+    const perspCam = new THREE.PerspectiveCamera(35, aspect, 0.05, 160);
+    perspCam.position.copy(initPos);
+
+    let orthoHalf = (initRadius * 1.28) / Math.min(1, aspect);
+    const orthoCam = new THREE.OrthographicCamera(
+      -orthoHalf * aspect,
+      orthoHalf * aspect,
+      orthoHalf,
+      -orthoHalf,
+      0.05,
+      160
+    );
+    orthoCam.position.copy(initPos);
 
     let activeCamera: THREE.PerspectiveCamera | THREE.OrthographicCamera = perspCam;
 
     const controls = new OrbitControls(activeCamera as THREE.Camera, canvas);
     controls.enableDamping = !isSoftwareGl;
-    controls.dampingFactor = 0.07;
-    controls.minDistance = 2.0;
-    controls.maxDistance = 15;
-    controls.maxPolarAngle = Math.PI * 0.49;
-    controls.target.set(0, 0.6, 0);
+    controls.dampingFactor = 0.075;
+    controls.minDistance = initRadius * 0.7;
+    controls.maxDistance = initRadius * 5.2;
+    controls.maxPolarAngle = Math.PI * 0.492;
+    controls.target.copy(initTarget);
+    controls.update();
 
     controls.addEventListener('start', () => {
       stateRef.current.cameraTransitionActive = false;
@@ -207,47 +282,52 @@ export function PackageViewport3D({
       controls.update();
     };
 
-    // Clean Laboratory 3-Point Daylight Rig
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.05);
+    // Studio 3-Point Product Photography Lighting
+    const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0xd8dee9, 0.72);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfffbeb, 1.85);
-    keyLight.position.set(5.5, 8.0, 4.5);
+    const keyLight = new THREE.DirectionalLight(0xfffcf5, 1.85);
+    keyLight.position.set(5.2, 7.6, 4.4);
     keyLight.castShadow = !isSoftwareGl;
     keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.camera.left = -4.5;
-    keyLight.shadow.camera.right = 4.5;
-    keyLight.shadow.camera.top = 4.5;
-    keyLight.shadow.camera.bottom = -4.5;
-    keyLight.shadow.bias = -0.0004;
-    keyLight.shadow.normalBias = 0.02;
+    keyLight.shadow.radius = 3;
+    keyLight.shadow.bias = -0.0003;
+    keyLight.shadow.normalBias = 0.015;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.9);
-    fillLight.position.set(-5.0, 3.5, -4.5);
+    const fillLight = new THREE.DirectionalLight(0xe2e8f0, 0.68);
+    fillLight.position.set(-5.0, 3.2, 2.2);
     scene.add(fillLight);
 
-    // Light laboratory bench surface + crisp metric grid
-    const benchGeo = new THREE.PlaneGeometry(26, 26);
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    rimLight.position.set(-3.4, 4.4, -5.2);
+    scene.add(rimLight);
+
+    // Clean matte studio bench + soft radial contact shadow
+    const benchGeo = new THREE.PlaneGeometry(48, 48);
     const benchMat = new THREE.MeshStandardMaterial({
-      color: 0xf8fafc,
-      roughness: 0.9,
-      metalness: 0.02,
+      color: 0xf4f6f9,
+      roughness: 0.94,
+      metalness: 0.0,
+      envMapIntensity: 0.35,
     });
     const bench = new THREE.Mesh(benchGeo, benchMat);
     bench.rotation.x = -Math.PI / 2;
-    bench.position.y = -0.015;
+    bench.position.y = -0.002;
     bench.receiveShadow = true;
     scene.add(bench);
 
-    const grid = new THREE.GridHelper(12, 24, 0x94a3b8, 0xe2e8f0);
-    grid.position.y = 0.002;
-    if (!Array.isArray(grid.material)) {
-      grid.material.polygonOffset = true;
-      grid.material.polygonOffsetFactor = -1;
-      grid.material.polygonOffsetUnits = -1;
-    }
-    scene.add(grid);
+    const contactShadowGeo = new THREE.PlaneGeometry(1, 1);
+    const contactShadowMat = new THREE.MeshBasicMaterial({
+      map: textures.contactShadowMap,
+      transparent: true,
+      opacity: 0.82,
+      depthWrite: false,
+    });
+    const contactShadow = new THREE.Mesh(contactShadowGeo, contactShadowMat);
+    contactShadow.rotation.x = -Math.PI / 2;
+    contactShadow.position.y = 0.001;
+    scene.add(contactShadow);
 
     const assemblyGroup = new THREE.Group();
     scene.add(assemblyGroup);
@@ -260,14 +340,6 @@ export function PackageViewport3D({
     const sensorGroup = new THREE.Group();
     const thermalGroup = new THREE.Group();
 
-    baseShellGroup.userData.partKey = 'shell';
-    latticeGroup.userData.partKey = 'lattice';
-    cargoGroup.userData.partKey = 'cargo';
-    barrierGroup.userData.partKey = 'barrier';
-    lidGroup.userData.partKey = 'lid';
-    sensorGroup.userData.partKey = 'sensor';
-    thermalGroup.userData.partKey = 'thermal';
-
     assemblyGroup.add(
       baseShellGroup,
       latticeGroup,
@@ -278,24 +350,48 @@ export function PackageViewport3D({
       thermalGroup
     );
 
-    const clearGroup = (grp: THREE.Group) => {
-      while (grp.children.length > 0) {
-        const child = grp.children[0];
-        grp.remove(child);
-        if ((child as THREE.Mesh).geometry) {
-          (child as THREE.Mesh).geometry.dispose();
-        }
-        const mat = (child as THREE.Mesh).material;
-        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
-        else if (mat) mat.dispose();
-      }
-    };
-
     const tagGroupPart = (grp: THREE.Group, key: ViewportComponentKey) => {
       grp.traverse((obj) => {
         obj.userData.partKey = key;
       });
     };
+
+    const syncLightingAndFramingBounds = (dim: PackageDimensions) => {
+      const span = Math.max(dim.outerL, dim.outerW, dim.outerH);
+      const radius = Math.max(1.0, Math.hypot(dim.outerL, dim.outerH, dim.outerW) * 0.52);
+
+      // Keep soft contact shadow proportional to package footprint
+      contactShadow.scale.set(dim.outerL * 1.48, dim.outerW * 1.48, 1);
+
+      // Fit directional key shadow frustum tightly around package
+      const d = span * 1.35;
+      keyLight.position.set(radius * 2.0, radius * 2.8, radius * 1.65);
+      keyLight.shadow.camera.left = -d;
+      keyLight.shadow.camera.right = d;
+      keyLight.shadow.camera.top = d;
+      keyLight.shadow.camera.bottom = -d;
+      keyLight.shadow.camera.near = 0.5;
+      keyLight.shadow.camera.far = radius * 8.0;
+      keyLight.shadow.camera.updateProjectionMatrix();
+
+      fillLight.position.set(-radius * 2.1, radius * 1.2, radius * 0.8);
+      rimLight.position.set(-radius * 1.3, radius * 1.7, -radius * 2.1);
+
+      controls.minDistance = radius * 0.7;
+      controls.maxDistance = radius * 5.2;
+
+      const curW = container.clientWidth || 720;
+      const curH = container.clientHeight || 520;
+      const curAspect = curW / curH;
+      orthoHalf = (radius * 1.28) / Math.min(1, curAspect);
+      orthoCam.left = -orthoHalf * curAspect;
+      orthoCam.right = orthoHalf * curAspect;
+      orthoCam.top = orthoHalf;
+      orthoCam.bottom = -orthoHalf;
+      orthoCam.updateProjectionMatrix();
+    };
+
+    let lastEnvelopeKey = '';
 
     const rebuildAssembly = () => {
       const {
@@ -316,7 +412,7 @@ export function PackageViewport3D({
         lidGroup,
         sensorGroup,
         thermalGroup,
-      ].forEach(clearGroup);
+      ].forEach(disposeGroupChildren);
 
       baseShellGroup.visible = vis.shell;
       latticeGroup.visible = vis.lattice;
@@ -326,243 +422,48 @@ export function PackageViewport3D({
       sensorGroup.visible = vis.sensor;
       thermalGroup.visible = vis.thermal;
 
-      const scale = 0.016;
-      const cL = cfg.cargoLengthMm * scale;
-      const cW = cfg.cargoWidthMm * scale;
-      const cH = cfg.cargoHeightMm * scale;
-      const clearance = 12 * scale;
-      const wall = cfg.wallThicknessMm * scale;
-
-      const innerL = cL + clearance * 2;
-      const innerW = cW + clearance * 2;
-      const innerH = cH + clearance * 2;
-      const outerL = innerL + wall * 2;
-      const outerW = innerW + wall * 2;
-      const outerH = innerH + wall * 2;
-
-      let shellColor = new THREE.Color(matSpec.colorHex || '#0891B2');
-      if (mode === 'stress' && prot) {
-        if (!prot.impactPass || !prot.compressionPass) {
-          shellColor = new THREE.Color(0xdc2626);
-        } else if (prot.overallStatus === 'MARGINAL_RISK') {
-          shellColor = new THREE.Color(0xd97706);
-        } else {
-          shellColor = new THREE.Color(0x059669);
-        }
-      } else if (mode === 'thermal' && prot) {
-        const tempRatio = THREE.MathUtils.clamp((cfg.ambientTempC - 10) / 70, 0, 1);
-        shellColor = new THREE.Color().lerpColors(
-          new THREE.Color(0x0891b2),
-          new THREE.Color(0xd97706),
-          tempRatio
-        );
-      } else if (mode === 'moisture' && prot) {
-        const rhRatio = THREE.MathUtils.clamp(cfg.relativeHumidityPct / 100, 0, 1);
-        shellColor = new THREE.Color().lerpColors(
-          new THREE.Color(0x94a3b8),
-          new THREE.Color(0x2563eb),
-          rhRatio
-        );
-      }
-
-      const shellSelected = sel === 'shell';
-      const shellMat = new THREE.MeshPhysicalMaterial({
-        color: shellColor,
-        roughness: matSpec.roughness,
-        metalness: matSpec.metalness,
-        transparent: true,
-        opacity: isCut ? 0.64 : matSpec.opacity,
-        clearcoat: 0.35,
-        clearcoatRoughness: 0.25,
-        emissive: shellSelected ? new THREE.Color(0x0891b2) : new THREE.Color(0x000000),
-        emissiveIntensity: shellSelected ? 0.22 : 0,
+      const materials = createPackageMaterials({
+        config: cfg,
+        material: matSpec,
+        protection: prot,
+        overlayMode: mode,
+        selectedPart: sel,
+        textures,
       });
 
-      const baseFloorGeo = new THREE.BoxGeometry(outerL, wall, outerW);
-      const baseFloor = new THREE.Mesh(baseFloorGeo, shellMat);
-      baseFloor.position.set(0, wall / 2, 0);
-      baseFloor.castShadow = true;
-      baseFloor.receiveShadow = true;
-      baseShellGroup.add(baseFloor);
+      const dim = buildPackageAssembly({
+        groups: {
+          baseShellGroup,
+          latticeGroup,
+          cargoGroup,
+          barrierGroup,
+          lidGroup,
+          sensorGroup,
+          thermalGroup,
+        },
+        config: cfg,
+        materials,
+        cutaway: isCut,
+        selectedPart: sel,
+      });
 
-      const wallH = outerH - wall * 2;
-      const sideLongGeo = new THREE.BoxGeometry(outerL, wallH, wall);
-      const backWall = new THREE.Mesh(sideLongGeo, shellMat);
-      backWall.position.set(0, wall + wallH / 2, -outerW / 2 + wall / 2);
-      backWall.castShadow = true;
-      baseShellGroup.add(backWall);
+      stateRef.current.dimensions = dim;
 
-      if (!isCut) {
-        const frontWall = new THREE.Mesh(sideLongGeo.clone(), shellMat);
-        frontWall.position.set(0, wall + wallH / 2, outerW / 2 - wall / 2);
-        frontWall.castShadow = true;
-        baseShellGroup.add(frontWall);
-      }
-
-      const sideShortGeo = new THREE.BoxGeometry(wall, wallH, innerW);
-      const leftWall = new THREE.Mesh(sideShortGeo, shellMat);
-      leftWall.position.set(-outerL / 2 + wall / 2, wall + wallH / 2, 0);
-      leftWall.castShadow = true;
-      baseShellGroup.add(leftWall);
-
-      const rightWall = new THREE.Mesh(sideShortGeo.clone(), shellMat);
-      rightWall.position.set(outerL / 2 - wall / 2, wall + wallH / 2, 0);
-      rightWall.castShadow = true;
-      baseShellGroup.add(rightWall);
       tagGroupPart(baseShellGroup, 'shell');
-
-      // Cellular Cushion Lattice
-      const cols = Math.max(3, Math.round(4 + cfg.infillFraction * 6));
-      const rows = Math.max(3, Math.round(3 + cfg.infillFraction * 5));
-      const strutCount = cols * rows * 2;
-      const strutThickness = 0.022 + cfg.infillFraction * 0.025;
-      const strutGeo = new THREE.BoxGeometry(strutThickness, innerH * 0.85, strutThickness);
-      const latticeSelected = sel === 'lattice';
-      const latticeMat = new THREE.MeshStandardMaterial({
-        color: shellColor.clone().lerp(new THREE.Color(0x475569), 0.3),
-        roughness: Math.min(1, matSpec.roughness + 0.25),
-        metalness: 0.02,
-        emissive: latticeSelected ? new THREE.Color(0x0891b2) : new THREE.Color(0x000000),
-        emissiveIntensity: latticeSelected ? 0.28 : 0,
-      });
-      const latticeMesh = new THREE.InstancedMesh(strutGeo, latticeMat, strutCount);
-      latticeMesh.castShadow = true;
-
-      let idx = 0;
-      for (let i = 0; i < cols; i++) {
-        for (let j = 0; j < rows; j++) {
-          const x = -innerL / 2 + 0.08 + ((innerL - 0.16) * i) / Math.max(1, cols - 1);
-          const z = -innerW / 2 + 0.08 + ((innerW - 0.16) * j) / Math.max(1, rows - 1);
-          const insideCargo = Math.abs(x) < cL * 0.44 && Math.abs(z) < cW * 0.44;
-          _dummy.position.set(x, wall + innerH * 0.45, z);
-          _dummy.rotation.set(0, (i + j) * 0.2, 0);
-          _dummy.scale.setScalar(insideCargo ? 0.001 : 1);
-          _dummy.updateMatrix();
-          latticeMesh.setMatrixAt(idx++, _dummy.matrix);
-
-          _dummy.position.set(x, wall + clearance * 0.35, z);
-          _dummy.rotation.set(Math.PI / 2, 0, (i * 0.3) % Math.PI);
-          _dummy.scale.set(1, 0.35, 1);
-          _dummy.updateMatrix();
-          latticeMesh.setMatrixAt(idx++, _dummy.matrix);
-        }
-      }
-      latticeMesh.instanceMatrix.needsUpdate = true;
-      latticeMesh.computeBoundingSphere();
-      latticeGroup.add(latticeMesh);
       tagGroupPart(latticeGroup, 'lattice');
-
-      // Cargo Payload
-      const cargoBaseColor =
-        cfg.cargoCategory === 'FRAGILE_ELECTRONICS'
-          ? 0x0f766e
-          : cfg.cargoCategory === 'GLASS_OPTICS'
-            ? 0x0284c7
-            : cfg.cargoCategory === 'MEDICAL_SUPPLIES'
-              ? 0x94a3b8
-              : cfg.cargoCategory === 'TEMPERATURE_SENSITIVE'
-                ? 0xd97706
-                : 0x475569;
-
-      const cargoCoreGeo = new THREE.BoxGeometry(cL, cH * 0.86, cW);
-      const cargoSelected = sel === 'cargo';
-      const cargoCoreMat = new THREE.MeshStandardMaterial({
-        color: cargoBaseColor,
-        roughness: 0.35,
-        metalness: cfg.cargoCategory === 'FRAGILE_ELECTRONICS' ? 0.25 : 0.08,
-        emissive: cargoSelected ? new THREE.Color(0x0891b2) : new THREE.Color(0x000000),
-        emissiveIntensity: cargoSelected ? 0.25 : 0,
-      });
-      const cargoCore = new THREE.Mesh(cargoCoreGeo, cargoCoreMat);
-      cargoCore.position.set(0, wall + clearance + cH / 2, 0);
-      cargoCore.castShadow = true;
-      cargoGroup.add(cargoCore);
-
-      const dieGeo = new THREE.BoxGeometry(cL * 0.32, cH * 0.16, cW * 0.36);
-      const dieMat = new THREE.MeshStandardMaterial({
-        color: 0xd97706,
-        roughness: 0.22,
-        metalness: 0.88,
-      });
-      const dieMesh = new THREE.Mesh(dieGeo, dieMat);
-      dieMesh.position.set(0, wall + clearance + cH * 0.94, 0);
-      cargoGroup.add(dieMesh);
       tagGroupPart(cargoGroup, 'cargo');
-
-      // Removable Lid
-      const lidMat = shellMat.clone();
-      if (sel === 'lid') {
-        lidMat.emissive = new THREE.Color(0x0891b2);
-        lidMat.emissiveIntensity = 0.28;
-      }
-      const lidGeo = new THREE.BoxGeometry(outerL, wall, isCut ? outerW * 0.52 : outerW);
-      const lidMesh = new THREE.Mesh(lidGeo, lidMat);
-      lidMesh.position.set(0, outerH - wall / 2, isCut ? -outerW * 0.24 : 0);
-      lidMesh.castShadow = true;
-      lidGroup.add(lidMesh);
+      tagGroupPart(barrierGroup, 'barrier');
       tagGroupPart(lidGroup, 'lid');
+      tagGroupPart(sensorGroup, 'sensor');
+      tagGroupPart(thermalGroup, 'thermal');
 
-      // Hydrophobic Barrier Film Wireframe
-      if (cfg.includeMoistureBarrier) {
-        const barrierGeo = new THREE.BoxGeometry(outerL + 0.02, outerH + 0.016, outerW + 0.02);
-        const barrierEdges = new THREE.EdgesGeometry(barrierGeo);
-        const barrierMat = new THREE.LineBasicMaterial({
-          color: sel === 'barrier' ? 0x2563eb : 0x0891b2,
-          transparent: true,
-          opacity: 0.72,
-        });
-        const barrierWire = new THREE.LineSegments(barrierEdges, barrierMat);
-        barrierWire.position.set(0, outerH / 2, 0);
-        barrierGroup.add(barrierWire);
-        barrierGeo.dispose();
-        tagGroupPart(barrierGroup, 'barrier');
+      syncLightingAndFramingBounds(dim);
+
+      const envelopeKey = `${cfg.cargoLengthMm}-${cfg.cargoWidthMm}-${cfg.cargoHeightMm}-${cfg.wallThicknessMm}`;
+      if (lastEnvelopeKey && lastEnvelopeKey !== envelopeKey) {
+        stateRef.current.cameraTransitionActive = true;
       }
-
-      // Transient Mg-SiO2 Sensor Trace
-      if (cfg.includeTransientSensor) {
-        const traceStripGeo = new THREE.BoxGeometry(outerL * 0.58, 0.014, 0.12);
-        const traceMat = new THREE.MeshStandardMaterial({
-          color: 0x334155,
-          metalness: 0.85,
-          roughness: 0.25,
-          emissive: sel === 'sensor' ? new THREE.Color(0x0891b2) : new THREE.Color(0x000000),
-          emissiveIntensity: sel === 'sensor' ? 0.35 : 0,
-        });
-        const traceStrip = new THREE.Mesh(traceStripGeo, traceMat);
-        traceStrip.position.set(0, outerH + 0.01, isCut ? -outerW * 0.24 : 0);
-        sensorGroup.add(traceStrip);
-
-        const padGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.018, 16);
-        const padMat = new THREE.MeshStandardMaterial({
-          color: 0x0891b2,
-          metalness: 0.65,
-          roughness: 0.25,
-        });
-        const padL = new THREE.Mesh(padGeo, padMat);
-        padL.position.set(-outerL * 0.24, outerH + 0.012, isCut ? -outerW * 0.24 : 0);
-        const padR = new THREE.Mesh(padGeo.clone(), padMat);
-        padR.position.set(outerL * 0.24, outerH + 0.012, isCut ? -outerW * 0.24 : 0);
-        sensorGroup.add(padL, padR);
-        tagGroupPart(sensorGroup, 'sensor');
-      }
-
-      // Phase-Change Thermal Buffer Pad
-      if (cfg.includeThermalBuffer) {
-        const pcmGeo = new THREE.BoxGeometry(innerL * 0.78, 0.055, innerW * 0.78);
-        const pcmMat = new THREE.MeshStandardMaterial({
-          color: 0xd97706,
-          roughness: 0.42,
-          metalness: 0.06,
-          transparent: true,
-          opacity: 0.88,
-          emissive: sel === 'thermal' ? new THREE.Color(0x0891b2) : new THREE.Color(0x000000),
-          emissiveIntensity: sel === 'thermal' ? 0.3 : 0,
-        });
-        const pcmMesh = new THREE.Mesh(pcmGeo, pcmMat);
-        pcmMesh.position.set(0, outerH - wall - 0.045, 0);
-        thermalGroup.add(pcmMesh);
-        tagGroupPart(thermalGroup, 'thermal');
-      }
+      lastEnvelopeKey = envelopeKey;
     };
 
     rebuildRef.current = rebuildAssembly;
@@ -630,25 +531,33 @@ export function PackageViewport3D({
         const delta = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
 
+        const dim = stateRef.current.dimensions;
         const targetExplode = stateRef.current.explode;
-        currentExplode = THREE.MathUtils.damp(currentExplode, targetExplode, 9, delta);
+        currentExplode = isSoftwareGl
+          ? THREE.MathUtils.damp(currentExplode, targetExplode, 16, delta)
+          : THREE.MathUtils.damp(currentExplode, targetExplode, 10, delta);
         const explodingSettled = Math.abs(currentExplode - targetExplode) < 0.002;
         if (explodingSettled) currentExplode = targetExplode;
 
-        lidGroup.position.y = currentExplode * 1.15;
-        sensorGroup.position.y = currentExplode * 1.48;
-        thermalGroup.position.y = currentExplode * 0.72;
-        cargoGroup.position.y = currentExplode * 0.36;
-        latticeGroup.position.y = currentExplode * 0.14;
-        barrierGroup.position.y = currentExplode * 0.06;
+        const baseH = Math.max(0.7, dim.outerH);
+        lidGroup.position.y = currentExplode * baseH * 0.82;
+        sensorGroup.position.y = currentExplode * baseH * 1.12;
+        thermalGroup.position.y = currentExplode * baseH * 0.56;
+        cargoGroup.position.y = currentExplode * baseH * 0.34;
+        latticeGroup.position.y = currentExplode * baseH * 0.14;
+        barrierGroup.position.y = currentExplode * baseH * 0.05;
 
         let camSettled = true;
         if (stateRef.current.cameraTransitionActive) {
-          const p = stateRef.current.preset;
-          if (p === 'iso') _camTargetPos.set(4.8, 3.6, 5.4);
-          else if (p === 'top') _camTargetPos.set(0.01, 6.8, 0.01);
-          else if (p === 'side') _camTargetPos.set(6.4, 1.5, 0);
-          else _camTargetPos.set(0, 1.8, 6.2);
+          const curW = container.clientWidth || 720;
+          const curH = container.clientHeight || 520;
+          computePresetPosition(
+            stateRef.current.preset,
+            dim,
+            curW / curH,
+            _camTargetPos,
+            _orbitTargetGoal
+          );
 
           activeCamera.position.x = THREE.MathUtils.damp(
             activeCamera.position.x,
@@ -668,10 +577,11 @@ export function PackageViewport3D({
             7,
             delta
           );
-          controls.target.set(0, 0.65, 0);
+          controls.target.lerp(_orbitTargetGoal, 0.25);
 
           if (activeCamera.position.distanceTo(_camTargetPos) < 0.02) {
             activeCamera.position.copy(_camTargetPos);
+            controls.target.copy(_orbitTargetGoal);
             stateRef.current.cameraTransitionActive = false;
           } else {
             camSettled = false;
@@ -699,16 +609,31 @@ export function PackageViewport3D({
     const onResize = () => {
       if (!container) return;
       const w = container.clientWidth || 720;
-      const h = container.clientHeight || 480;
+      const h = container.clientHeight || 520;
       const nextAspect = w / h;
+      const dim = stateRef.current.dimensions;
+      const radius = Math.max(1.0, Math.hypot(dim.outerL, dim.outerH, dim.outerW) * 0.54);
+      orthoHalf = (radius * 1.28) / Math.min(1, nextAspect);
       perspCam.aspect = nextAspect;
       perspCam.updateProjectionMatrix();
-      orthoCam.left = -frustumHalf * nextAspect;
-      orthoCam.right = frustumHalf * nextAspect;
-      orthoCam.top = frustumHalf;
-      orthoCam.bottom = -frustumHalf;
+      orthoCam.left = -orthoHalf * nextAspect;
+      orthoCam.right = orthoHalf * nextAspect;
+      orthoCam.top = orthoHalf;
+      orthoCam.bottom = -orthoHalf;
       orthoCam.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (!stateRef.current.cameraTransitionActive) {
+        computePresetPosition(
+          stateRef.current.preset,
+          dim,
+          nextAspect,
+          _camTargetPos,
+          _orbitTargetGoal
+        );
+        activeCamera.position.copy(_camTargetPos);
+        controls.target.copy(_orbitTargetGoal);
+        controls.update();
+      }
       requestRender();
     };
 
@@ -732,9 +657,12 @@ export function PackageViewport3D({
         lidGroup,
         sensorGroup,
         thermalGroup,
-      ].forEach(clearGroup);
+      ].forEach(disposeGroupChildren);
       benchGeo.dispose();
       benchMat.dispose();
+      contactShadowGeo.dispose();
+      contactShadowMat.dispose();
+      textures.dispose();
       envTex.dispose();
       renderer.dispose();
       if (canvas.parentElement === container) {
@@ -752,10 +680,14 @@ export function PackageViewport3D({
     requestRenderRef.current?.();
   }, [explode]);
 
+  const outerLMm = (config.cargoLengthMm + 24 + config.wallThicknessMm * 2).toFixed(0);
+  const outerWMm = (config.cargoWidthMm + 24 + config.wallThicknessMm * 2).toFixed(0);
+  const outerHMm = (config.cargoHeightMm + 24 + config.wallThicknessMm * 2).toFixed(0);
+
   return (
-    <div className="relative h-full min-h-[460px] w-full overflow-hidden rounded-2xl border border-[#D8E6FB] bg-[#EFF5FF] shadow-[0_12px_30px_-14px_rgba(30,58,154,0.14)]">
+    <div className="relative h-full min-h-[500px] w-full overflow-hidden rounded-2xl border border-[#D8E6FB] bg-[#EEF2F7] shadow-[0_12px_30px_-14px_rgba(30,58,154,0.14)]">
       {webglFallback ? (
-        <div className="flex h-full min-h-[460px] flex-col items-center justify-center p-8 text-center">
+        <div className="flex h-full min-h-[500px] flex-col items-center justify-center p-8 text-center">
           <Layers className="mb-3 h-10 w-10 text-[#1E3A9A]" />
           <p className="font-display text-base font-bold text-[#172033]">
             2D Parametric Cross-Section Fallback
@@ -763,81 +695,126 @@ export function PackageViewport3D({
           <p className="mt-1 max-w-md text-sm text-[#5B6B86]">
             WebGL context unavailable in this browser frame. Outer enclosure envelope:{' '}
             <span className="font-mono font-semibold text-[#172033]">
-              {(config.cargoLengthMm + 24 + config.wallThicknessMm * 2).toFixed(1)} ×{' '}
-              {(config.cargoWidthMm + 24 + config.wallThicknessMm * 2).toFixed(1)} ×{' '}
-              {(config.cargoHeightMm + 24 + config.wallThicknessMm * 2).toFixed(1)} mm
+              {outerLMm} × {outerWMm} × {outerHMm} mm
             </span>
           </p>
         </div>
       ) : (
         <div
           ref={mountRef}
-          className="h-full min-h-[460px] w-full cursor-grab active:cursor-grabbing"
+          className="h-full min-h-[500px] w-full cursor-grab active:cursor-grabbing"
         />
       )}
 
-      {/* Non-occluding Top-Left Laboratory Readout */}
-      <div className="pointer-events-none absolute top-3 left-3 z-10 rounded-xl border border-[#D8E6FB] bg-white/95 px-3 py-2 shadow-xs">
-        <div className="text-[10px] font-semibold tracking-wider text-[#5B6B86] uppercase">
-          3D Parametric Package Assembly
-        </div>
-        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-xs text-[#172033] tabular-nums">
-          <span>{material.polymerClass}</span>
-          <span className="text-[#CBD8F5]">·</span>
-          <span>Wall {config.wallThicknessMm.toFixed(1)} mm</span>
-          <span className="text-[#CBD8F5]">·</span>
-          <span>Infill {Math.round(config.infillFraction * 100)}%</span>
+      {/* Minimal non-occluding dimensional corner tag */}
+      <div className="pointer-events-none absolute top-3 left-3 z-10 flex flex-col gap-1">
+        <div className="rounded-lg border border-slate-200/90 bg-white/92 px-2.5 py-1 font-mono text-[11px] font-medium text-[#172033] shadow-xs tabular-nums">
+          {outerLMm} × {outerWMm} × {outerHMm} mm
         </div>
         {overlayMode !== 'material' && (
-          <div className="mt-1 font-mono text-[10px] text-[#D97706]">
-            Illustrative reduced-order {overlayMode} indicator (not 3D FEA)
+          <div className="rounded-lg border border-amber-200 bg-amber-50/95 px-2.5 py-1 font-mono text-[10px] font-medium text-amber-800 shadow-xs">
+            Reduced-order {overlayMode} indicator (not 3D FEA)
           </div>
         )}
       </div>
 
-      {/* Top-Right Camera Projection Switch */}
-      <div className="absolute top-3 right-3 z-10 flex items-center gap-1 rounded-xl border border-[#D8E6FB] bg-white p-0.5 shadow-xs">
-        {(['perspective', 'orthographic'] as CameraMode[]).map((cm) => (
-          <button
-            key={cm}
-            type="button"
-            onClick={() => handleToggleCameraMode(cm)}
-            className={`rounded-lg px-2.5 py-1 text-[11px] font-medium capitalize transition-colors whitespace-nowrap shrink-0 ${
-              cameraMode === cm
-                ? 'bg-[#EEF4FF] font-semibold text-[#1E3A9A]'
-                : 'text-[#5B6B86] hover:text-[#172033]'
-            }`}
-          >
-            {cm === 'perspective' ? 'Persp' : 'Ortho'}
-          </button>
-        ))}
-      </div>
+      {/* Compact Collapsible Bottom Dock */}
+      <div className="absolute bottom-3 left-1/2 z-20 flex w-[min(95%,640px)] -translate-x-1/2 flex-col items-center">
+        {optionsOpen && !dockCollapsed && (
+          <div className="mb-2 w-full max-w-[440px] rounded-xl border border-[#D8E6FB] bg-white p-3 shadow-[0_12px_24px_-10px_rgba(30,58,154,0.2)]">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-[10px] font-semibold tracking-wider text-[#5B6B86] uppercase">
+                  Indicator Overlay
+                </div>
+                <div className="mt-1 flex items-center gap-0.5 rounded-lg border border-[#D8E6FB] bg-[#F2F7FF] p-0.5">
+                  {(['material', 'stress', 'thermal', 'moisture'] as OverlayMode[]).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setOverlayMode(mode)}
+                      className={`rounded-md px-2 py-1 text-[11px] font-medium capitalize transition-colors whitespace-nowrap shrink-0 ${
+                        overlayMode === mode
+                          ? 'bg-white font-semibold text-[#1E3A9A] shadow-xs'
+                          : 'text-[#5B6B86] hover:text-[#172033]'
+                      }`}
+                    >
+                      {mode}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-      {/* Collapsible Bottom Control Dock */}
-      <div className="absolute bottom-3 left-1/2 z-20 flex w-[min(94%,800px)] -translate-x-1/2 flex-col items-center">
+              <div>
+                <div className="text-[10px] font-semibold tracking-wider text-[#5B6B86] uppercase">
+                  Projection
+                </div>
+                <div className="mt-1 flex items-center gap-0.5 rounded-lg border border-[#D8E6FB] bg-[#F2F7FF] p-0.5">
+                  {(['perspective', 'orthographic'] as CameraMode[]).map((cm) => (
+                    <button
+                      key={cm}
+                      type="button"
+                      onClick={() => handleToggleCameraMode(cm)}
+                      className={`rounded-md px-2 py-1 text-[11px] font-medium capitalize transition-colors whitespace-nowrap shrink-0 ${
+                        cameraMode === cm
+                          ? 'bg-white font-semibold text-[#1E3A9A] shadow-xs'
+                          : 'text-[#5B6B86] hover:text-[#172033]'
+                      }`}
+                    >
+                      {cm === 'perspective' ? 'Persp' : 'Ortho'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="w-full sm:hidden">
+                <div className="text-[10px] font-semibold tracking-wider text-[#5B6B86] uppercase">
+                  Camera Angle
+                </div>
+                <div className="mt-1 flex items-center gap-1">
+                  {(['iso', 'top', 'side', 'front'] as ViewPreset[]).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => handleSelectPreset(p)}
+                      className={`flex-1 rounded-md border px-2 py-1 text-[11px] font-medium uppercase transition-colors ${
+                        preset === p
+                          ? 'border-[#1E3A9A] bg-[#1E3A9A] font-semibold text-white'
+                          : 'border-[#D8E6FB] text-[#5B6B86] hover:text-[#172033]'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         <button
           type="button"
           onClick={() => setDockCollapsed((v) => !v)}
-          className="mb-1 flex items-center gap-1.5 rounded-t-xl border border-b-0 border-[#D8E6FB] bg-white px-3 py-1 text-xs font-medium text-[#5B6B86] shadow-xs transition-colors hover:text-[#1E3A9A] whitespace-nowrap shrink-0"
+          className="mb-1 flex items-center gap-1 rounded-t-lg border border-b-0 border-[#D8E6FB] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#5B6B86] shadow-xs transition-colors hover:text-[#1E3A9A] whitespace-nowrap shrink-0"
         >
           {dockCollapsed ? (
-            <ChevronUp className="h-3.5 w-3.5" />
+            <ChevronUp className="h-3 w-3" />
           ) : (
-            <ChevronDown className="h-3.5 w-3.5" />
+            <ChevronDown className="h-3 w-3" />
           )}
-          {dockCollapsed ? 'Show Controls' : 'Hide Controls'}
+          {dockCollapsed ? 'Controls' : 'Hide'}
         </button>
 
         {!dockCollapsed && (
-          <div className="w-full rounded-2xl border border-[#D8E6FB] bg-white px-4 py-2.5 shadow-[0_14px_28px_-12px_rgba(30,58,154,0.18)]">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="w-full rounded-2xl border border-[#D8E6FB] bg-white px-3.5 py-2 shadow-[0_12px_26px_-12px_rgba(30,58,154,0.18)]">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
               {/* Exploded Slider */}
-              <div className="flex min-w-[160px] flex-1 items-center gap-2.5">
+              <div className="flex min-w-[140px] flex-1 items-center gap-2">
                 <label
                   htmlFor="explode-slider"
                   className="text-xs font-medium text-[#172033] whitespace-nowrap"
                 >
-                  Exploded
+                  Explode
                 </label>
                 <input
                   id="explode-slider"
@@ -849,30 +826,12 @@ export function PackageViewport3D({
                   onChange={(e) => setExplode(Number(e.target.value))}
                   className="lab-slider w-full"
                 />
-                <span className="w-9 text-right font-mono text-xs font-semibold text-[#1E3A9A] tabular-nums">
+                <span className="w-8 text-right font-mono text-[11px] font-semibold text-[#1E3A9A] tabular-nums">
                   {Math.round(explode * 100)}%
                 </span>
               </div>
 
-              {/* Overlay Modes */}
-              <div className="flex items-center gap-0.5 rounded-xl border border-[#D8E6FB] bg-[#F2F7FF] p-0.5">
-                {(['material', 'stress', 'thermal', 'moisture'] as OverlayMode[]).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setOverlayMode(mode)}
-                    className={`rounded-lg px-2 py-1 text-xs font-medium capitalize transition-colors whitespace-nowrap shrink-0 ${
-                      overlayMode === mode
-                        ? 'bg-white font-semibold text-[#1E3A9A] shadow-xs'
-                        : 'text-[#5B6B86] hover:text-[#172033]'
-                    }`}
-                  >
-                    {mode}
-                  </button>
-                ))}
-              </div>
-
-              {/* Cutaway & Camera Presets */}
+              {/* Essential View Actions */}
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -885,27 +844,47 @@ export function PackageViewport3D({
                 >
                   Cutaway
                 </button>
-                {(['iso', 'top', 'side', 'front'] as ViewPreset[]).map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => handleSelectPreset(p)}
-                    className={`rounded-lg border px-2 py-1 text-xs font-medium uppercase transition-colors whitespace-nowrap shrink-0 ${
-                      preset === p
-                        ? 'border-[#1E3A9A] bg-[#1E3A9A] font-semibold text-white'
-                        : 'border-[#D8E6FB] text-[#5B6B86] hover:text-[#172033]'
-                    }`}
-                  >
-                    {p}
-                  </button>
-                ))}
+
+                <div className="hidden items-center gap-0.5 sm:flex">
+                  {(['iso', 'top', 'side', 'front'] as ViewPreset[]).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => handleSelectPreset(p)}
+                      className={`rounded-lg border px-2 py-1 text-[11px] font-medium uppercase transition-colors whitespace-nowrap shrink-0 ${
+                        preset === p
+                          ? 'border-[#1E3A9A] bg-[#1E3A9A] font-semibold text-white'
+                          : 'border-[#D8E6FB] text-[#5B6B86] hover:text-[#172033]'
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setOptionsOpen((v) => !v)}
+                  title="Overlay & Projection Options"
+                  aria-expanded={optionsOpen}
+                  className={`flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    optionsOpen || overlayMode !== 'material' || cameraMode !== 'perspective'
+                      ? 'border-[#1E3A9A] bg-[#EEF4FF] font-semibold text-[#1E3A9A]'
+                      : 'border-[#D8E6FB] text-[#5B6B86] hover:text-[#172033]'
+                  }`}
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">View</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => {
-                    setExplode(0.24);
+                    setExplode(0);
                     handleSelectPreset('iso');
                   }}
-                  title="Reset Camera"
+                  title="Reset View"
+                  aria-label="Reset 3D View"
                   className="rounded-lg border border-[#D8E6FB] p-1 text-[#5B6B86] transition-colors hover:text-[#172033]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />

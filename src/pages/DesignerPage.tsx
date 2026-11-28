@@ -814,7 +814,7 @@ export function DesignerPage() {
         </div>
 
         {/* Center Panel: 3D Viewport */}
-        <div className="min-h-[540px] xl:col-span-5">
+        <div className="h-[520px] lg:h-[580px] xl:sticky xl:top-18 xl:col-span-6">
           <PackageViewport3D
             config={packageConfig}
             material={activeMaterial}
@@ -826,7 +826,7 @@ export function DesignerPage() {
         </div>
 
         {/* Right Panel: Properties Inspector */}
-        <div className="space-y-4 xl:col-span-4">
+        <div className="space-y-4 xl:col-span-3">
           <div className="pz-card p-4">
             <h2 className="border-b border-[#E4EEFD] pb-2.5 text-xs font-bold text-[#172033] uppercase">
               Material & Geometry Parameters
