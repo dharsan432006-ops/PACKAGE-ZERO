@@ -1,0 +1,1079 @@
+# PACKAGE-ZERO — COMPLETE CODEBASE REPAIR, SCIENTIFIC VALIDATION & FEATURE IMPLEMENTATION MASTER PROMPT
+
+## ROLE
+
+Act as a senior full-stack engineer, scientific computing engineer, application security engineer, QA architect, and research-platform product designer.
+
+You are working on my existing project:
+
+**PACKAGE-ZERO — Transient Packaging Research & Verification Platform**
+
+Your task is to thoroughly inspect, repair, improve, and complete the existing codebase. I want a genuinely functional, technically credible, scientifically defensible research platform—not a superficial UI prototype.
+
+You must work directly in the existing repository.
+
+**Do not simply provide recommendations, generate a plan and stop, or rewrite the README. Implement the changes, run the application, execute tests, resolve errors, and verify the results.**
+
+---
+
+# 1. NON-NEGOTIABLE RULES
+
+Before modifying anything:
+
+1. Inspect the complete repository structure.
+2. Read the README, technical specifications, package manifests, architecture documents, existing implementation, scientific engines, APIs, tests, and documentation.
+3. Identify completed, partially completed, broken, and missing functionality.
+4. Create a baseline report documenting the current state.
+5. Identify existing features that must be preserved.
+6. Create a prioritized implementation checklist.
+
+Follow these rules throughout development:
+
+- Do not rebuild the application from scratch.
+- Do not replace the existing architecture without a demonstrated technical necessity.
+- Do not remove working functionality to simplify implementation.
+- Do not replace real functionality with static mockups.
+- Do not fabricate scientific measurements, research papers, datasets, validation results, or experimental outcomes.
+- Do not label synthetic data as experimental data.
+- Do not claim a model is experimentally validated just because its code passes unit tests.
+- Do not hide errors with fallback values or broad exception handling.
+- Do not use arbitrary scores to make the application look scientifically advanced.
+- Do not leave TODOs or placeholder buttons in completed functionality.
+- Do not silently substitute materials, models, or datasets when an identifier is invalid.
+- Do not sacrifice responsive behavior to make the desktop interface look good.
+- Preserve the existing light visual identity.
+
+Every important feature must be connected to actual application logic, validated inputs, meaningful outputs, and appropriate tests.
+
+---
+
+# 2. PRESERVE THE EXISTING TECHNOLOGY STACK
+
+Keep the existing architecture:
+
+### Frontend
+- React 19
+- Vite
+- TypeScript
+- Tailwind CSS
+- Three.js
+
+### Backend
+- Node.js
+- Express
+- TypeScript
+- REST API
+- Existing server port and configuration
+
+### Persistence
+- Browser localStorage
+- Versioned storage schemas
+- Data import/export
+- Existing backend storage approach
+
+### Scientific computation
+- Deterministic TypeScript scientific engines
+- Reproducible calculations
+- Explicit model versions
+- Seeded Monte Carlo simulation
+
+### Research assistant
+- Deterministic, rule-based research assistant.
+- No external LLM API requirement.
+- No fabricated citations or scientific claims.
+
+Do not migrate to Next.js, FastAPI, Supabase, or another architecture unless a critical, documented technical reason makes the existing architecture unsuitable.
+
+---
+
+# 3. PHASE ONE — COMPLETE TECHNICAL AUDIT
+
+Inspect every important source directory.
+
+Audit:
+
+- Frontend components and routes.
+- Backend controllers and middleware.
+- Scientific engine implementations.
+- Material registry.
+- Parameter provenance registry.
+- Model registry.
+- Verification engine.
+- Monte Carlo implementation.
+- Simulation comparison.
+- Pareto optimization.
+- Model validation laboratory.
+- Authentication and RBAC.
+- Audit logging.
+- Persistence and migrations.
+- Import/export functionality.
+- API request/response contracts.
+- Existing automated tests.
+
+Create a feature matrix:
+
+| Feature | Current state | Problem | Required implementation | Verification |
+|---|---|---|---|---|
+
+Identify:
+
+- Broken imports.
+- TypeScript errors.
+- Runtime exceptions.
+- Invalid API responses.
+- Incorrect calculations.
+- Missing validation.
+- Inconsistent units.
+- Duplicate implementations.
+- Unused components.
+- Dead routes.
+- Unfinished workflows.
+- Accessibility problems.
+- Responsive layout problems.
+- Security weaknesses.
+
+Do not start implementing new functionality until you understand how the existing application works.
+
+---
+
+# 4. PHASE TWO — SCIENTIFIC CREDIBILITY AND PARAMETER PROVENANCE
+
+This is one of the most important parts of the project.
+
+PACKAGE-ZERO must distinguish actual scientific knowledge from computational assumptions.
+
+## 4.1 Parameter provenance registry
+
+Ensure every important parameter used by the scientific engines has a structured provenance record.
+
+Each record should include:
+
+- Parameter ID.
+- Parameter name.
+- Description.
+- Numerical value or range, where supported.
+- Unit.
+- Source classification.
+- Reference or supporting evidence.
+- Evidence URL or DOI, where verified.
+- Assumptions.
+- Uncertainty.
+- Applicability conditions.
+- Confidence or maturity classification.
+- Model version.
+- Last reviewed date.
+
+Use these classifications:
+
+1. EXPERIMENTALLY_MEASURED
+2. LITERATURE_DERIVED
+3. ENGINEERING_ESTIMATE
+4. ILLUSTRATIVE_ASSUMPTION
+5. UNKNOWN
+
+Never invent values to fill missing records.
+
+Unknown parameters must remain explicitly unknown or be excluded from calculations requiring them.
+
+## 4.2 Audit every engine constant
+
+Inspect all hardcoded constants and assumptions.
+
+Pay particular attention to:
+
+- Impact dynamic factors.
+- Shell-buckling knockdown factors.
+- Humidity multipliers.
+- Wax-barrier permeation factors.
+- Recovery efficiencies.
+- Pathway multipliers.
+- Energy coefficients.
+- Environmental modifiers.
+- Kinetic uncertainty parameters.
+
+Move undocumented constants into the provenance registry.
+
+Ensure the application can explain where each parameter came from and how it affects the result.
+
+## 4.3 Material registry corrections
+
+Review every material record and its references.
+
+In particular, investigate the PVA/MCC reference mismatch involving literature about PVA/halloysite nanotube composites.
+
+Correct the material description or replace the reference only when an actual relevant publication can be verified.
+
+Never manufacture bibliographic references.
+
+Every material record should include:
+
+- Material identity.
+- Composition.
+- Relevant properties.
+- Units.
+- Property source.
+- Property uncertainty.
+- Environmental conditions.
+- Limitations.
+- Evidence maturity.
+- Applicability restrictions.
+
+Do not present unsupported water-vapour transmission rates, permeability values, degradation rates, or mechanical properties as established facts.
+
+## 4.4 Scientific maturity classification
+
+Implement a consistent maturity system:
+
+- ESTABLISHED_SCIENCE
+- EMERGING_TECHNOLOGY
+- EXPERIMENTAL_HYPOTHESIS
+- COMPUTATIONAL_APPROXIMATION
+- LONG_TERM_SPECULATIVE_RESEARCH
+
+Display the maturity level wherever important scientific outputs are presented.
+
+---
+
+# 5. PHASE THREE — REPAIR ALL SCIENTIFIC ENGINES
+
+Review and improve all five scientific engines.
+
+## Engine 1: Formation Engine
+
+Implement and validate:
+
+- Package geometry.
+- Surface area.
+- Volume.
+- Material mass.
+- Density.
+- Structural configuration.
+- Energy estimates.
+- Geometry constraints.
+
+Validate physical units and reject impossible inputs.
+
+## Engine 2: Protection Engine
+
+Support:
+
+- Impact.
+- Compression.
+- Thermal exposure.
+- Humidity.
+- Vibration.
+- Water exposure.
+
+Requirements:
+
+- Clearly identify simplified engineering models.
+- Document equations and assumptions.
+- Propagate uncertainty where possible.
+- Reject invalid inputs.
+- Distinguish model predictions from measured results.
+- Never claim finite element analysis unless a real FEA solver is implemented.
+
+## Engine 3: Material Intelligence Engine
+
+Implement:
+
+- Material property retrieval.
+- Material compatibility.
+- State tracking.
+- Remaining useful life estimates where supported.
+- Environmental trigger modeling.
+- Material provenance.
+- Evidence maturity.
+
+Unknown material identifiers must return typed errors.
+
+Do not silently default to PVA/MCC.
+
+## Engine 4: Zeroing Engine
+
+Implement research-level modeling for:
+
+- Reversible disassembly.
+- Depolymerization pathways.
+- Neutralization concepts.
+- Recovery pathways.
+- Transient electronics deactivation.
+- Information erasure.
+- Residual estimates.
+- Energy estimates.
+- Uncertainty analysis.
+- Monte Carlo simulation.
+
+Important: this is a scientific research simulation platform.
+
+Do not provide operational chemical recipes, reagent quantities, dangerous processing procedures, or unsafe laboratory instructions.
+
+Represent hazardous or speculative processes through abstract models, literature-level descriptions, and safety-aware simulations.
+
+## Engine 5: Verification Engine
+
+Implement rigorous mass-balance verification.
+
+Core relationship:
+
+INITIAL MASS = RECOVERED MASS + MEASURED RESIDUAL MASS + UNACCOUNTED MASS
+
+Validate:
+
+- Negative mass.
+- Non-finite values.
+- Impossible recovery quantities.
+- Invalid units.
+- Invalid measurement uncertainty.
+- Incorrect LOD/LOQ relationships.
+- Invalid acceptance tolerances.
+- Inconsistent sample bases.
+- Impossible mass overshoots.
+
+Never silently replace invalid inputs with defaults.
+
+Provide uncertainty propagation and explain the methodology used.
+
+Implement the following result states:
+
+- VERIFIED_WITHIN_DETECTION_LIMITS
+- NOT_VERIFIED
+- INCONCLUSIVE
+- FAILED_MASS_BALANCE
+- INSUFFICIENT_EVIDENCE
+
+Do not report absolute zero residual when measurements are merely below a detection limit.
+
+Use precise scientific language such as:
+
+"Residual not detected above the stated analytical detection limit."
+
+Include:
+
+- Initial mass.
+- Recovered mass.
+- Measured residual.
+- Unaccounted mass.
+- Detection limit.
+- Quantification limit.
+- Measurement uncertainty.
+- Acceptance criteria.
+- Verification decision.
+- Limitations.
+
+---
+
+# 6. PHASE FOUR — MODEL VALIDATION LABORATORY
+
+Complete the existing model-validation functionality.
+
+Build a real workflow for comparing predictions against reference datasets.
+
+Required functionality:
+
+1. Create a validation experiment.
+2. Select a scientific model.
+3. Select a reference dataset.
+4. Define independent and dependent variables.
+5. Map model inputs to dataset fields.
+6. Validate units and dataset structure.
+7. Execute model predictions.
+8. Compare predicted and reference values.
+9. Calculate evaluation metrics.
+10. Display residual analysis.
+11. Save the validation record.
+12. Export the results.
+
+Metrics:
+
+- MAE.
+- RMSE.
+- MAPE, only when mathematically appropriate.
+- R², only when statistically meaningful.
+- Bias.
+- Prediction error distribution.
+- Confidence intervals where supported.
+
+Add:
+
+- Dataset provenance.
+- Dataset version.
+- Model version.
+- Parameter snapshot.
+- Evaluation date.
+- Validation methodology.
+- Limitations.
+
+Separate:
+
+- Synthetic demonstration datasets.
+- Literature-derived reference datasets.
+- Experimentally measured datasets.
+
+A synthetic dataset must never produce an experimentally validated status.
+
+Do not mark a model validated without an appropriate reference dataset and defined validation criteria.
+
+---
+
+# 7. PHASE FIVE — SIMULATION COMPARISON WORKSPACE
+
+Complete and improve simulation comparison.
+
+Users should be able to:
+
+1. Select two or more saved simulations.
+2. Compare input parameters.
+3. Compare model versions.
+4. Compare material configurations.
+5. Compare predicted outputs.
+6. View absolute and percentage differences.
+7. Identify changed assumptions.
+8. Inspect provenance differences.
+9. Compare uncertainty ranges.
+10. Export a comparison report.
+
+Important:
+
+If simulations use different model versions, parameter versions, or dataset versions, display clear warnings.
+
+Do not compare incompatible results as if they were directly equivalent.
+
+Provide a meaningful explanation of why the results differ.
+
+---
+
+# 8. PHASE SIX — MULTI-PARAMETER OPTIMIZATION
+
+Complete the existing Pareto optimization functionality.
+
+Support multiple objectives, such as:
+
+- Minimum packaging mass.
+- Maximum protection.
+- Minimum residual material.
+- Minimum energy consumption.
+- Maximum recoverability.
+
+Requirements:
+
+- Define objective direction explicitly.
+- Define parameter bounds.
+- Validate parameter constraints.
+- Support deterministic execution.
+- Save optimization configuration.
+- Display the Pareto frontier.
+- Identify dominated and non-dominated solutions.
+- Show trade-offs.
+- Export candidate configurations.
+
+Do not combine every objective into one arbitrary weighted score by default.
+
+Explain that Pareto-optimal candidates represent trade-offs, not universally best designs.
+
+If the optimization uses estimated parameters, propagate or disclose that uncertainty.
+
+---
+
+# 9. PHASE SEVEN — REPRODUCIBILITY AND EXPERIMENT MANAGEMENT
+
+Implement a reliable experiment record system.
+
+Each saved simulation or experiment should retain:
+
+- Unique identifier.
+- Experiment name.
+- Description.
+- Input parameters.
+- Input units.
+- Model version.
+- Material version.
+- Provenance snapshot.
+- Dataset version.
+- Random seed.
+- Simulation configuration.
+- Results.
+- Uncertainty.
+- Timestamp.
+- User or demo actor.
+- Scientific limitations.
+
+Identical inputs, identical model versions, and identical random seeds must produce reproducible outputs.
+
+Use a seeded pseudorandom number generator for Monte Carlo calculations.
+
+Do not use uncontrolled random behavior in scientific calculations.
+
+Implement:
+
+- Experiment cloning.
+- Experiment comparison.
+- Experiment history.
+- Export/import.
+- Schema versioning.
+- Validation on import.
+- Clear handling of corrupted or incompatible records.
+
+---
+
+# 10. PHASE EIGHT — SECURITY AND RBAC
+
+Review the entire authentication and authorization implementation.
+
+Existing demonstration authentication must not be misrepresented as production authentication.
+
+## Authentication
+
+The existing endpoint accepts caller-supplied roles and signs them.
+
+Fix this behavior where possible.
+
+Requirements:
+
+- Do not trust a client-provided role.
+- Never allow an unauthenticated client to grant itself ADMIN privileges.
+- Use a server-controlled development/demo identity configuration.
+- Separate demonstration authentication from production authentication.
+- Never store secrets in frontend source code.
+- Use environment variables for signing secrets.
+- Validate session expiration.
+- Validate signatures.
+- Reject malformed or expired tokens.
+- Apply secure cookie or token-handling practices appropriate to the architecture.
+
+If a real identity provider is not configured, explicitly label the system as demo-only and prevent misleading production-security claims.
+
+## RBAC roles
+
+Preserve:
+
+- RESEARCHER
+- ENGINEER
+- LAB_OPERATOR
+- SUPERVISOR
+- INDUSTRIAL_ANALYST
+- ADMIN
+
+Implement server-side permission checks for all sensitive API endpoints.
+
+The frontend must not be the only authorization layer.
+
+Create a clear role-permission matrix.
+
+Test unauthorized access and privilege escalation attempts.
+
+## Audit logging
+
+Improve the existing audit implementation.
+
+Record:
+
+- Actor.
+- Role.
+- Action.
+- Resource.
+- Timestamp.
+- Request or event ID.
+- Relevant metadata.
+- Success/failure.
+
+The current in-memory audit log must be explicitly identified as temporary.
+
+Implement persistent audit storage only if the existing architecture supports it reliably.
+
+Do not call an editable localStorage record immutable.
+
+Provide transparent audit retention and persistence status.
+
+---
+
+# 11. PHASE NINE — COMPLETE ALL TEN PRODUCT MODULES
+
+Inspect all existing routes and finish their workflows.
+
+### 1. Landing Page `/`
+
+Present:
+
+- Research objective.
+- Platform capabilities.
+- Scientific limitations.
+- Main workflows.
+- Clear navigation.
+
+### 2. Dashboard `/dashboard`
+
+Include:
+
+- Active experiments.
+- Recent simulations.
+- Model validation status.
+- Material research overview.
+- Verification outcomes.
+- Recent activity.
+
+All statistics must come from actual saved application data.
+
+### 3. Package Designer `/designer`
+
+Implement:
+
+- Three-dimensional package assembly.
+- Cargo core.
+- Cellular cushion.
+- Shell.
+- Moisture barrier.
+- Sensor strip.
+- Thermal layer.
+- Exploded view.
+- Cross-section.
+- Camera presets.
+- Stress and thermal overlays where supported.
+
+Three.js visualization must respond to actual configuration data.
+
+### 4. Material Intelligence `/materials`
+
+Implement:
+
+- Material catalogue.
+- Search and filters.
+- Material details.
+- Property comparisons.
+- Provenance details.
+- Evidence maturity.
+- Unknown property handling.
+
+### 5. Lifecycle Simulator `/simulator`
+
+Preserve the eight-stage lifecycle:
+
+UNFORMED → FORMATION → PROTECTION → ADAPTATION → DELIVERY → TERMINATION → RESIDUAL_ANALYSIS → VERIFIED_END_STATE
+
+Implement real transitions, validation, state persistence, and simulation output.
+
+### 6. Protection Simulator `/protection`
+
+Implement the available protection simulations and meaningful result visualizations.
+
+### 7. Zeroing Protocol `/zeroing`
+
+Implement pathway comparison, recovery estimates, residual analysis, energy estimates, and uncertainty.
+
+Clearly mark assumptions and speculative pathways.
+
+### 8. Residual Verification Lab `/verification`
+
+Implement complete mass-balance and evidence-based verification workflows.
+
+### 9. Experiment Designer `/experiments`
+
+Implement experiment configuration, simulation execution, deterministic assistant guidance, saving, and reproducibility.
+
+### 10. Research Reports `/reports`
+
+Implement report generation using real saved experiment results.
+
+Reports should contain:
+
+- Abstract.
+- Objective.
+- Methodology.
+- Model description.
+- Material configuration.
+- Input parameters.
+- Parameter provenance.
+- Results.
+- Charts.
+- Uncertainty.
+- Limitations.
+- Verification status.
+- References.
+
+Also complete `/settings` for application preferences, data management, role visibility, and configuration.
+
+No fake buttons. No nonfunctional menu items.
+
+---
+
+# 12. PHASE TEN — RESEARCH ASSISTANT
+
+Improve the deterministic research assistant.
+
+It must:
+
+- Explain scientific calculations.
+- Explain model assumptions.
+- Explain material properties.
+- Identify missing parameters.
+- Identify unsupported claims.
+- Explain verification results.
+- Suggest appropriate experiments.
+- Explain differences between simulation runs.
+- Guide users through platform workflows.
+
+The assistant must use available application data and verified provenance.
+
+It must not invent papers, material properties, measurements, or research conclusions.
+
+When information is unavailable, it must explicitly say so.
+
+---
+
+# 13. PHASE ELEVEN — LIGHT UI/UX POLISH
+
+The current project has already moved toward a light scientific interface.
+
+Preserve that identity.
+
+Do not introduce another major visual redesign.
+
+Use this design direction:
+
+- Background: #F7F9FC
+- Primary surface: #FFFFFF
+- Secondary surface: #F1F5F9
+- Border: #E2E8F0
+- Primary text: #172033
+- Secondary text: #64748B
+- Cyan: #0891B2
+- Blue: #2563EB
+- Success: #059669
+- Warning: #D97706
+- Error: #DC2626
+
+Typography:
+
+- Plus Jakarta Sans or Inter.
+- IBM Plex Sans for technical content.
+- JetBrains Mono for scientific values and identifiers.
+
+UI requirements:
+
+- Clean scientific workspace.
+- Consistent spacing.
+- Clear hierarchy.
+- Compact navigation.
+- Readable data tables.
+- Functional filters.
+- Meaningful charts.
+- Accessible contrast.
+- Clear empty states.
+- Loading states.
+- Error states.
+- Confirmation dialogs for destructive operations.
+- Responsive navigation.
+- Consistent form validation.
+- Clear scientific units.
+- Visible provenance and evidence labels.
+
+Avoid:
+
+- Excessive gradients.
+- Excessive cards.
+- Huge headings.
+- Oversized empty spaces.
+- Decorative charts.
+- Excessive animations.
+- Too many accent colors.
+- Thick borders.
+- Pulsing decorative indicators.
+- Unnecessary glassmorphism.
+
+Fix the actual layout problems rather than hiding them with global overflow rules.
+
+Test at:
+
+- 1440 × 900
+- 1280 × 800
+- 1024 × 768
+- 768 × 1024
+- 390 × 844
+
+Ensure every important page is usable on desktop, tablet, and mobile.
+
+---
+
+# 14. PHASE TWELVE — DATA INTEGRITY AND API QUALITY
+
+Review all REST endpoints.
+
+Implement:
+
+- Consistent response formats.
+- Typed request and response schemas.
+- Input validation.
+- Meaningful HTTP status codes.
+- Safe error handling.
+- Pagination where appropriate.
+- Request size limits.
+- Proper CORS configuration.
+- Rate limiting where appropriate.
+- Secure configuration management.
+- Health-check endpoint.
+- Structured server logs.
+
+Validate data before storing it.
+
+Prevent corrupted localStorage records from breaking the application.
+
+Implement safe export/import with schema validation.
+
+Do not expose internal stack traces or secrets to clients.
+
+---
+
+# 15. PHASE THIRTEEN — AUTOMATED TESTING
+
+Testing is mandatory.
+
+Do not assume the existing tests are passing.
+
+First, install dependencies successfully using the project's existing package manager and lockfile.
+
+Then execute:
+
+1. TypeScript checks.
+2. Frontend tests.
+3. Backend tests.
+4. Scientific engine tests.
+5. API tests.
+6. RBAC tests.
+7. Verification tests.
+8. Monte Carlo reproducibility tests.
+9. Model validation tests.
+10. Simulation comparison tests.
+11. Optimization tests.
+12. Production build.
+
+Add regression tests for every bug you fix.
+
+### Scientific test cases
+
+Test:
+
+- Zero mass.
+- Negative mass.
+- Non-finite values.
+- Mass overshoot.
+- Invalid LOD.
+- Invalid LOQ.
+- Uncertainty propagation.
+- Unknown material ID.
+- Invalid units.
+- Invalid model configuration.
+- Missing provenance.
+- Reproducible random seeds.
+- Model version mismatch.
+- Dataset version mismatch.
+- Synthetic versus experimental evidence classification.
+
+### Security test cases
+
+Test:
+
+- Unauthorized API requests.
+- Expired sessions.
+- Invalid signatures.
+- Role escalation.
+- ADMIN-only endpoints.
+- Cross-role permission boundaries.
+- Invalid payloads.
+- Audit-event creation.
+
+### Build quality
+
+Resolve all:
+
+- TypeScript errors.
+- Lint errors.
+- Import errors.
+- Runtime exceptions.
+- Failed tests.
+- Production build errors.
+
+Never report a passing test suite unless you actually executed it and observed a successful result.
+
+---
+
+# 16. PHASE FOURTEEN — DOCUMENTATION
+
+Update the documentation to match the actual implementation.
+
+Create or update:
+
+1. README.md
+2. ARCHITECTURE.md
+3. SCIENTIFIC_METHODOLOGY.md
+4. PARAMETER_PROVENANCE.md
+5. MODEL_VALIDATION.md
+6. SECURITY_AND_RBAC.md
+7. API_DOCUMENTATION.md
+8. TESTING.md
+9. LIMITATIONS.md
+10. CHANGELOG.md
+
+Documentation must explain:
+
+- What PACKAGE-ZERO actually does.
+- What is simulated.
+- What is measured.
+- What is estimated.
+- What is unknown.
+- How models work.
+- How to reproduce results.
+- How to run the application.
+- How to execute tests.
+- Security limitations.
+- Scientific limitations.
+- Future experimental requirements.
+
+Do not document unimplemented functionality as completed.
+
+---
+
+# 17. PHASE FIFTEEN — FINAL VERIFICATION
+
+After all implementation work:
+
+1. Start the backend.
+2. Start the frontend.
+3. Verify all routes.
+4. Verify API connectivity.
+5. Run all automated tests.
+6. Run TypeScript checks.
+7. Run lint.
+8. Run the production build.
+9. Verify persistence and import/export.
+10. Verify role-based restrictions.
+11. Verify scientific calculations.
+12. Verify the responsive layout.
+13. Inspect the browser console and backend logs.
+14. Fix all discovered issues.
+15. Repeat relevant tests after fixes.
+
+If browser automation is available, use it to inspect real user workflows.
+
+If a test or browser check cannot be performed because of an environmental limitation, document the exact limitation. Do not claim it passed.
+
+---
+
+# 18. IMPLEMENTATION EXECUTION RULES
+
+Work in controlled phases.
+
+For each phase:
+
+1. Inspect the relevant implementation.
+2. Identify the root cause or missing functionality.
+3. Implement the fix.
+4. Add or update tests.
+5. Run the relevant tests.
+6. Review for regressions.
+7. Update documentation.
+8. Mark the phase complete only after verification.
+
+Use small, coherent changes.
+
+Preserve existing interfaces unless they are incorrect.
+
+Refactor shared logic instead of duplicating implementations.
+
+Do not stop after producing an implementation plan.
+
+If a dependency installation or test command fails, diagnose the actual error, attempt a reasonable fix, and retry.
+
+If external network access is unavailable, continue with offline work and clearly document what requires external verification.
+
+Do not remove a feature simply because it is difficult to finish.
+
+If a requested feature cannot responsibly be implemented, explain the limitation and implement the strongest technically honest alternative.
+
+---
+
+# 19. FINAL ACCEPTANCE CRITERIA
+
+PACKAGE-ZERO is ready for final demonstration only when:
+
+- Existing architecture is preserved.
+- All ten product modules work.
+- Scientific engines produce validated deterministic outputs.
+- All engine parameters have provenance or are explicitly classified as unknown.
+- Material references are accurate and traceable.
+- Verification calculations handle invalid and uncertain measurements.
+- Model validation distinguishes synthetic, literature, and experimental evidence.
+- Simulation comparisons detect incompatible versions.
+- Optimization produces meaningful Pareto trade-offs.
+- Experiment records are reproducible.
+- RBAC is enforced on the backend.
+- Demo authentication is not misrepresented as production security.
+- Audit limitations are transparent.
+- No important controls are nonfunctional.
+- UI works across the target screen sizes.
+- Automated tests pass.
+- TypeScript checks pass.
+- Lint passes.
+- Production build succeeds.
+- Documentation accurately describes the implementation.
+
+---
+
+# 20. FINAL DELIVERY REPORT
+
+When the work is complete, provide a detailed implementation report containing:
+
+### A. Executive Summary
+What was fixed, implemented, and improved.
+
+### B. Feature Completion Matrix
+Every module and its verified status.
+
+### C. Scientific Improvements
+Parameter provenance, model assumptions, verification methodology, uncertainty, and validation.
+
+### D. Security Improvements
+Authentication, RBAC, API security, and audit logging.
+
+### E. UI/UX Improvements
+Responsive behavior, navigation, forms, charts, and accessibility.
+
+### F. Files Changed
+Important files created, modified, and removed, with reasons.
+
+### G. Test Results
+Actual command, result, and pass/fail counts.
+
+### H. Build Results
+Actual production build output.
+
+### I. Remaining Limitations
+Anything that still requires physical experiments, external evidence, real authentication, or environmental configuration.
+
+### J. How to Run
+Exact commands to start the frontend, backend, tests, and production build.
+
+### K. Final Assessment
+Classify the project honestly as:
+
+- Development Prototype
+- Functional Research Simulation Platform
+- Experimentally Calibrated Research Platform
+- Production-Ready Platform
+
+Only choose the strongest classification supported by actual evidence.
+
+---
+
+# FINAL INSTRUCTION
+
+Begin by auditing the existing repository.
+
+Then implement the entire improvement scope in the existing codebase.
+
+Do not spend the entire session writing plans or documentation.
+
+Do not stop after fixing the first few issues.
+
+Prioritize correctness, scientific integrity, functionality, security, reproducibility, and reliability over superficial visual polish.
+
+**I want the existing PACKAGE-ZERO project transformed into a complete, working, demonstrable, scientifically honest research platform. Implement it, test it, fix it, and provide evidence for every completion claim.**

@@ -1,27 +1,34 @@
 # PACKAGE-ZERO
 
-**Programmable Materials & Transient Packaging Research Platform**
+**Transient Packaging Computational Research & Verification Platform**
 
-PACKAGE-ZERO is a deterministic computational research platform investigating whether protective packaging can be modeled as a temporary, verifiable material state: forming around physical cargo, providing mechanical and thermal protection, undergoing controlled separation or transformation, and verifying final material state against strict mass conservation and analytical detection limits.
+PACKAGE-ZERO is a deterministic TypeScript computational research platform for investigating transient protective packaging systems: parametric geometry formation around fragile cargo, reduced-order mechanical and environmental protection analysis, material intelligence with explicit epistemic provenance, Arrhenius-scaled lifecycle and termination pathway modeling, and gravimetric/analytical end-state verification against strict mass conservation and LOD/LOQ limits.
 
-> **Epistemic Integrity Notice:** Absolute zero physical, chemical, informational, and energetic footprint cannot be guaranteed by known physics and is modeled strictly as a theoretical research limit, not an achieved capability. Reduced-order engineering calculations do not substitute for 3D FEA or empirical laboratory characterization.
+> **Epistemic Integrity Notice:** Absolute zero physical, chemical, informational, and energetic footprint cannot be guaranteed by known physics and is treated strictly as a theoretical research limit, not an achieved capability. Reduced-order engineering models do not substitute for 3D finite-element analysis (FEA), drop-tower testing, ASTM E96 permeation characterization, or empirical laboratory gravimetric/spectroscopic verification.
 
-## Architecture & Tech Stack
+## Locked Architecture
 
-- **Frontend:** React 19, Vite (`^8.3.0`), TypeScript, Tailwind CSS v4, Three.js (`^0.187.0`), Recharts, jsPDF, Lucide React.
-- **Backend:** Node.js, Express (`^4.21.2`), TypeScript (`tsx server.ts`) on port `3000`.
-- **Scientific Compute:** Deterministic TypeScript engines (`src/server/engines.ts`) with SI internal unit handling, explicit `ScientificParameter` provenance (`src/shared/parameterProvenance.ts`), seeded Mulberry32 + Box-Muller Monte Carlo sampling, sensitivity perturbation, model validation metrics, Pareto optimization sweeps, and 4-component NIST RSS mass-balance verification.
-- **Persistence & Security:** Versioned `localStorage` (`package_zero_workspace_v2`, JSON backup/restore) paired with server-issued HMAC-SHA256 demonstration session tokens (`POST /api/auth/session`), strict role validation, backend RBAC middleware (`src/server/rbacMiddleware.ts`), and an `AuditStorageProvider` (`InMemoryAuditStorageProvider`, exportable via `GET /api/audit/export`).
+- **Frontend:** React 19, Vite (`^8.3.0`), TypeScript, Tailwind CSS v4, Three.js (`^0.187.0`), Recharts (`^3.11.1`), jsPDF (`^4.2.1`), Lucide React.
+- **Backend:** Node.js, Express (`^4.21.2`), TypeScript (`tsx server.ts`) serving port `3000`.
+- **Scientific Compute:** Five deterministic TypeScript engines in `src/server/engines.ts` (Formation, Protection, Material Intelligence, Controlled Zeroing + Monte Carlo, and Verification), plus Sensitivity Analysis, Model Validation Laboratory, Multi-Parameter Pareto Optimization, and a deterministic, rule-based Research Assistant (`Module 09`, **zero external LLM calls**).
+- **Persistence & Security:** Versioned browser `localStorage` (`package_zero_workspace_v2`, schema `2.0.0`) with schema-validated JSON backup/restore, paired with server-issued HMAC-SHA256 demonstration session tokens (`POST /api/auth/session`), passcode-gated `ADMIN` elevation (`PZ_ADMIN_DEMO_CODE`), backend RBAC middleware (`src/server/rbacMiddleware.ts`), and an `AuditStorageProvider` (`InMemoryAuditStorageProvider`, paginated via `GET /api/audit` and exportable via `GET /api/audit/export`).
 
-## Key Scientific & Research Capabilities
+## Ten Application Modules
 
-- **Material & Citation Provenance (`MaterialsPage`):** Separates verified literature baselines from unverified composite estimates (`mat-pva-mcc` explicitly flags Gaaz et al. 2015 as studying PVA/HNT nanocomposites rather than PVA/MCC and keeps unverified WVTR as `null`).
-- **Model Validation Laboratory (`POST /api/engines/validate-model`):** Evaluates predicted vs. reference points using MAE, RMSE, guarded MAPE, and guarded $R^2$ alongside residual plots.
-- **Simulation Comparison Workspace (`SimulatorPage`):** Side-by-side input parameter diffs, model/dataset version mismatch warnings, signed output deltas, and deterministic causal attribution.
-- **Multi-Parameter Pareto Optimization (`POST /api/engines/optimize`):** Sweeps material, wall thickness, and infill fraction against mechanical protection constraints to identify non-dominated Pareto-optimal designs without collapsing objectives into an arbitrary scalar score.
-- **Parameter Ledger & Provenance API (`GET /api/parameters`):** Exposes all engine constants and pathway assumptions with `sourceType`, `uncertainty`, `assumptions`, and `evidenceMaturity`, included in CSV/PDF/JSON reproducibility bundles.
+1. **Command Center (`/dashboard`):** Active configuration summary, live protection status, verification alerts, and workspace epistemic boundaries.
+2. **Package Designer (`/designer`):** Parametric CAD geometry, Three.js 3D enclosure preview, component mass breakdown, and Multi-Parameter Pareto Optimization sweep (`POST /api/engines/optimize`) with CSV/JSON export.
+3. **Materials & Models (`/materials`):** 7-candidate material database with `Engine 3` Material Intelligence compatibility & RUL screening (`POST /api/engines/material-intelligence`), full Parameter Provenance Ledger (75 tracked parameters), and Model Validation Laboratory (`POST /api/engines/validate-model`).
+4. **Lifecycle Simulator (`/simulator`):** 8-stage deterministic lifecycle progression, seeded Mulberry32 + Box-Muller Monte Carlo sweeps, Run A vs. Run B parameter/output diffing, multi-run comparison matrix, and JSON/Markdown exports.
+5. **Protection Analysis (`/protection`):** 1D shock impact, thin-wall buckling, Euler-Bernoulli lid deflection, 1D lumped thermal capacitance transient profile, moisture/splash uptake, and 1-DOF vibration transmissibility.
+6. **Zeroing Protocol (`/zeroing`):** 6-pathway Arrhenius transformation and recovery comparison under configurable environmental boundaries (temperature, duration, pH, soil exposure, oxygen).
+7. **Verification Lab (`/verification`):** Unit-normalized (`g | kg | mg`) and sample-basis-checked (`DRY_BASIS | AS_RECEIVED | OVEN_DRIED`) mass conservation, 4-component NIST TN 1297 RSS uncertainty propagation, and LOD/LOQ gating.
+8. **Experiments (`/experiments`):** RBAC-gated experimental protocol registry, protocol cloning, supervisor approval lock, and laboratory sample measurement logging.
+9. **Reports & Export (`/reports`):** Printable technical reports (PDF via jsPDF, CSV, Markdown, and JSON Reproducibility Bundle) incorporating validation records, Pareto sweeps, and provenance ledgers.
+10. **Settings & RBAC (`/settings`):** Simulated demo role assignment, `PZ_ADMIN_DEMO_CODE` verification for `ADMIN` elevation, `SYNTHETIC_DEMO` vs. `CLEAN_USER` mode switching, JSON workspace backup/restore, and paginated server audit log inspection.
 
-## Installation & Running
+*Note: Module 09 (Deterministic Research Assistant) operates as a slide-over drawer accessible across all modules.*
+
+## Running Locally & Verification
 
 ```bash
 npm install
@@ -32,19 +39,14 @@ npm run build    # Builds Vite production bundle to dist/
 npm start        # Runs production server (NODE_ENV=production tsx server.ts)
 ```
 
-## Synthetic 120 g Demonstration Scenario
+## Companion Documentation
 
-The workspace defaults to **Synthetic Demo Mode** (switchable to **Clean Research Workspace** from the top bar or Settings). It includes an explicitly tagged `SYNTHETIC_DEMO` verification record:
-
-- **Initial Mass:** `120.0 g`
-- **Recovered Mass:** `112.4 g`
-- **Measured Residual Mass:** `5.8 g`
-- **Unaccounted Mass:** `1.8 g` (`1.50%` discrepancy, exceeding `1.00%` tolerance)
-- **Resulting Status:** `FAILED_MASS_BALANCE`
-
-## Known Prototype Limitations
-
-- **Single-Browser Storage & Ephemeral Audit Log:** `localStorage` is browser-editable and non-tamper-proof, and the backend `InMemoryAuditStorageProvider` resets on server restart; production deployments require an external authenticated database and append-only WORM audit storage.
-- **Simulated Demo Auth:** Role switching uses a server-signed HMAC bearer token for RBAC demonstration without an enterprise OIDC/IdP provider.
-- **Reduced-Order Physics:** Protection mechanics use 1D shock, Euler-Bernoulli beam bending, and lumped thermal capacitance rather than nonlinear 3D finite-element analysis.
-
+- `ARCHITECTURE.md` — System topology, module layout, and data-flow architecture
+- `SCIENTIFIC_METHODOLOGY.md` — Governing equations, unit handling, and assumptions for all 5 engines
+- `PARAMETER_PROVENANCE.md` — Parameter classification taxonomy and 75-parameter ledger overview
+- `MODEL_VALIDATION.md` — Validation metrics, residual CIs, and synthetic-vs-empirical epistemic guards
+- `SECURITY_AND_RBAC.md` — HMAC-SHA256 demo sessions, `ADMIN` elevation gating, RBAC matrix, and CORS/rate limits
+- `API_DOCUMENTATION.md` — Complete REST endpoint contracts and permission requirements
+- `TESTING.md` — Automated unit/integration suites and verification commands
+- `LIMITATIONS.md` — Prototype boundaries (single-browser storage, ephemeral audit log, reduced-order physics)
+- `CHANGELOG.md` — Summary of codebase audit repairs and version `2.1.0` upgrades

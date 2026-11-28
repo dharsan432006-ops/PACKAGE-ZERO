@@ -6,6 +6,9 @@ const QUICK_PROMPTS = [
   'Why did verification fail?',
   'Compare pathways',
   'Explain uncertainty bounds',
+  'Compare two simulation runs',
+  'Check missing material data',
+  'Can we achieve absolute zero impact?',
   'Suggest next experiment',
 ];
 

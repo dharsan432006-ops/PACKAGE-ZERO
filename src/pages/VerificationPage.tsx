@@ -2,7 +2,13 @@ import { AlertTriangle, CheckCircle2, Lock, Scale } from 'lucide-react';
 import React, { useState } from 'react';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { SYNTHETIC_DEMO_VERIFICATION_INPUT } from '../shared/seedData';
-import type { DataOrigin, VerificationInput, VerificationResult } from '../shared/types';
+import type {
+  DataOrigin,
+  MassUnit,
+  SampleBasis,
+  VerificationInput,
+  VerificationResult,
+} from '../shared/types';
 
 export function VerificationPage() {
   const { can, apiFetch, materials, verifications, activeVerification, addVerification } =
@@ -172,7 +178,52 @@ export function VerificationPage() {
 
           <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="block font-medium text-[#5B6B86]">Initial m₀ (g)</label>
+              <label className="block text-[11px] font-medium text-[#5B6B86]">Mass Unit</label>
+              <select
+                value={form.massUnit || 'g'}
+                onChange={(e) => setForm({ ...form, massUnit: e.target.value as MassUnit })}
+                className="mt-1 w-full rounded-xl border border-[#D8E6FB] bg-white px-2 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
+              >
+                <option value="g">g (grams)</option>
+                <option value="kg">kg (kilograms)</option>
+                <option value="mg">mg (milligrams)</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-[#5B6B86]">Initial Basis</label>
+              <select
+                value={form.sampleBasis || 'DRY_BASIS'}
+                onChange={(e) =>
+                  setForm({ ...form, sampleBasis: e.target.value as SampleBasis })
+                }
+                className="mt-1 w-full rounded-xl border border-[#D8E6FB] bg-white px-2 py-1.5 text-[11px] focus:border-[#1E3A9A] focus:outline-none"
+              >
+                <option value="DRY_BASIS">Dry Basis</option>
+                <option value="AS_RECEIVED">As Received</option>
+                <option value="OVEN_DRIED">Oven Dried</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-[#5B6B86]">Recovered Basis</label>
+              <select
+                value={form.recoveredSampleBasis || form.sampleBasis || 'DRY_BASIS'}
+                onChange={(e) =>
+                  setForm({ ...form, recoveredSampleBasis: e.target.value as SampleBasis })
+                }
+                className="mt-1 w-full rounded-xl border border-[#D8E6FB] bg-white px-2 py-1.5 text-[11px] focus:border-[#1E3A9A] focus:outline-none"
+              >
+                <option value="DRY_BASIS">Dry Basis</option>
+                <option value="AS_RECEIVED">As Received</option>
+                <option value="OVEN_DRIED">Oven Dried</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5">
+            <div>
+              <label className="block font-medium text-[#5B6B86]">
+                Initial m₀ ({form.massUnit || 'g'})
+              </label>
               <input
                 type="number"
                 step="0.001"
@@ -183,7 +234,9 @@ export function VerificationPage() {
               />
             </div>
             <div>
-              <label className="block font-medium text-[#5B6B86]">Recovered (g)</label>
+              <label className="block font-medium text-[#5B6B86]">
+                Recovered ({form.massUnit || 'g'})
+              </label>
               <input
                 type="number"
                 step="0.001"
@@ -194,7 +247,9 @@ export function VerificationPage() {
               />
             </div>
             <div>
-              <label className="block font-medium text-[#5B6B86]">Residual (g)</label>
+              <label className="block font-medium text-[#5B6B86]">
+                Residual ({form.massUnit || 'g'})
+              </label>
               <input
                 type="number"
                 step="0.001"
@@ -210,7 +265,9 @@ export function VerificationPage() {
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
             <div>
-              <label className="block text-[11px] font-medium text-[#5B6B86]">Balance σ (g)</label>
+              <label className="block text-[11px] font-medium text-[#5B6B86]">
+                Balance σ ({form.massUnit || 'g'})
+              </label>
               <input
                 type="number"
                 step="0.001"
@@ -362,7 +419,9 @@ export function VerificationPage() {
                 <div>
                   <div className="font-mono text-[11px] font-semibold text-[#5B6B86]">
                     {displayedResult.input.runId} · {displayedResult.input.dataOrigin} ·{' '}
-                    {displayedResult.modelVersion}
+                    {displayedResult.modelVersion} · Basis:{' '}
+                    {displayedResult.sampleBasis || 'DRY_BASIS'} · Normalized:{' '}
+                    {displayedResult.normalizedUnits || 'g'}
                   </div>
                   <h2 className="mt-1 font-display text-lg font-bold text-[#172033]">
                     Mass-Balance Conservation & LOD Evaluation
@@ -552,6 +611,31 @@ export function VerificationPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Uncertainty Methodology & Methodological Limitations */}
+              {(displayedResult.uncertaintyMethodology ||
+                (displayedResult.limitations && displayedResult.limitations.length > 0)) && (
+                <div className="mt-4 grid gap-4 border-t border-[#E4EEFD] pt-3 md:grid-cols-2 text-xs">
+                  {displayedResult.uncertaintyMethodology && (
+                    <div>
+                      <div className="font-semibold text-[#172033]">Uncertainty Methodology</div>
+                      <p className="mt-1 text-[#5B6B86]">
+                        {displayedResult.uncertaintyMethodology}
+                      </p>
+                    </div>
+                  )}
+                  {displayedResult.limitations && displayedResult.limitations.length > 0 && (
+                    <div>
+                      <div className="font-semibold text-[#D97706]">Methodological Limitations</div>
+                      <ul className="mt-1 list-disc space-y-1 pl-4 text-[#5B6B86]">
+                        {displayedResult.limitations.map((lim, i) => (
+                          <li key={i}>{lim}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           ) : (
             <div className="rounded-2xl border border-dashed border-[#D8E6FB] bg-white p-8 text-center text-xs text-[#5B6B86]">

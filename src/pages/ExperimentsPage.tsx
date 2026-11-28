@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Lock, Plus, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Copy, Lock, Plus, ShieldCheck } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import {
   Bar,
@@ -98,6 +98,12 @@ export function ExperimentsPage() {
         failureCriteria: 'Unaccounted mass > 2.0% or persistent insoluble film.',
         safetyConsiderations: 'Standard PPE and containment hood.',
         attachedSimulationId: attachedSimId || undefined,
+        modelVersion: '2.1.0',
+        datasetVersion: 'PZ-REF-2026.11',
+        provenanceSnapshot: ['param-kin-ea-fallback', 'param-mc-zeroing-cov'],
+        limitations: [
+          'Experimental hypothesis requires independent gravimetric and spectroscopic replication before claiming kinetic calibration.',
+        ],
         status: 'PENDING_REVIEW',
         isConfidential,
         createdBy: `${actorName} (${activeRoles[0]})`,
@@ -135,6 +141,31 @@ export function ExperimentsPage() {
       );
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Authorization denied.');
+    }
+  };
+
+  const handleCloneProtocol = async () => {
+    if (!selectedExp || !canCreate) return;
+    setActionError(null);
+    try {
+      const cloned: ExperimentProtocol = {
+        ...selectedExp,
+        id: `exp-clone-${Date.now().toString(36)}`,
+        title: `${selectedExp.title} (Clone)`,
+        status: 'PENDING_REVIEW',
+        approvedBy: undefined,
+        contradictoryEvidence: undefined,
+        createdBy: `${actorName} (${activeRoles[0]})`,
+        updatedAt: new Date().toISOString(),
+        measurements: [],
+        modelVersion: selectedExp.modelVersion || '2.1.0',
+        datasetVersion: selectedExp.datasetVersion || 'PZ-REF-2026.11',
+      };
+      await authorizeBackendAction('CREATE', cloned);
+      setExperiments((prev) => [cloned, ...prev]);
+      setSelectedExpId(cloned.id);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to clone protocol.');
     }
   };
 
@@ -381,25 +412,37 @@ export function ExperimentsPage() {
                   </h2>
                 </div>
 
-                {canApprove && selectedExp.status !== 'APPROVED' && (
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {canCreate && (
                     <button
                       type="button"
-                      onClick={() => handleSupervisorDecision('APPROVED')}
-                      className="flex items-center gap-1 rounded-xl bg-[#059669] px-3 py-1.5 font-semibold text-white hover:bg-emerald-700"
+                      onClick={handleCloneProtocol}
+                      className="flex items-center gap-1 rounded-xl border border-[#D8E6FB] bg-white px-3 py-1.5 font-semibold text-[#1E3A9A] hover:border-[#1E3A9A] hover:bg-[#EEF4FF]"
                     >
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                      Approve Protocol
+                      <Copy className="h-3.5 w-3.5" />
+                      Clone Protocol
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSupervisorDecision('REJECTED')}
-                      className="rounded-xl border border-red-200 px-3 py-1.5 font-semibold text-[#DC2626] hover:bg-red-50"
-                    >
-                      Reject
-                    </button>
-                  </div>
-                )}
+                  )}
+                  {canApprove && selectedExp.status !== 'APPROVED' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleSupervisorDecision('APPROVED')}
+                        className="flex items-center gap-1 rounded-xl bg-[#059669] px-3 py-1.5 font-semibold text-white hover:bg-emerald-700"
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        Approve Protocol
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleSupervisorDecision('REJECTED')}
+                        className="rounded-xl border border-red-200 px-3 py-1.5 font-semibold text-[#DC2626] hover:bg-red-50"
+                      >
+                        Reject
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
 
               <div className="mt-3 space-y-2">
@@ -411,6 +454,22 @@ export function ExperimentsPage() {
                   <strong className="text-[#172033]">Failure Criteria:</strong>{' '}
                   <span className="text-[#D97706]">{selectedExp.failureCriteria}</span>
                 </div>
+                {(selectedExp.modelVersion || selectedExp.datasetVersion) && (
+                  <div className="font-mono text-[11px] text-[#5B6B86]">
+                    <strong className="font-sans text-[#172033]">Provenance Versions:</strong>{' '}
+                    Model {selectedExp.modelVersion || 'N/A'} · Dataset{' '}
+                    {selectedExp.datasetVersion || 'N/A'}
+                    {selectedExp.provenanceSnapshot && selectedExp.provenanceSnapshot.length > 0
+                      ? ` · Params: ${selectedExp.provenanceSnapshot.join(', ')}`
+                      : ''}
+                  </div>
+                )}
+                {selectedExp.limitations && selectedExp.limitations.length > 0 && (
+                  <div>
+                    <strong className="text-[#172033]">Protocol Limitations:</strong>{' '}
+                    <span className="text-[#5B6B86]">{selectedExp.limitations.join(' ')}</span>
+                  </div>
+                )}
                 {selectedExp.attachedSimulationId && (
                   <div>
                     <strong className="text-[#172033]">Attached Simulation:</strong>{' '}

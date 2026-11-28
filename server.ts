@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'fs';
 import http from 'http';
 import path from 'path';
@@ -16,6 +16,7 @@ import {
   computeProtection,
   computeSensitivityAnalysis,
   ENGINE_VERSION,
+  evaluateMaterialIntelligence,
   evaluateModelValidation,
   resolveMaterial,
   runDeterministicAssistantAnalysis,
@@ -24,9 +25,10 @@ import {
   verifyFinalMaterialState,
 } from './src/server/engines';
 import {
+  canAuthorizeAdminSession,
   exportServerAuditJson,
   getRequestIdentity,
-  getServerAuditLogs,
+  getServerAuditPage,
   issueDemoSessionToken,
   recordServerAudit,
   requireAuth,
@@ -35,18 +37,90 @@ import {
 } from './src/server/rbacMiddleware';
 import type {
   ExperimentProtocol,
+  LifecycleSimulationRun,
   MaterialCandidate,
   ModelValidationRequest,
   OptimizationRequest,
   PackageConfiguration,
   SensitivityAnalysisResponse,
   TerminationPathwayId,
-  UserRole,
   VerificationInput,
 } from './src/shared/types';
 
 export function createApp() {
   const app = express();
+
+  // Configurable CORS guard for /api/*
+  const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  app.use('/api', (req, res, next) => {
+    const origin = req.header('origin');
+    if (origin) {
+      const host = req.header('host');
+      const isSameOrigin =
+        host !== undefined &&
+        (origin === `http://${host}` || origin === `https://${host}`);
+      if (isSameOrigin || allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      }
+    }
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
+  // In-memory sliding-window rate limiter for /api/*
+  const rateWindowMs = 60_000;
+  const maxRequestsPerWindow = Math.max(100, Number(process.env.RATE_LIMIT_MAX || 600));
+  const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+  app.use('/api', (req, res, next) => {
+    const key = req.ip || 'local';
+    const now = Date.now();
+    const bucket = rateBuckets.get(key);
+    if (!bucket || now > bucket.resetAt) {
+      rateBuckets.set(key, { count: 1, resetAt: now + rateWindowMs });
+      next();
+      return;
+    }
+    bucket.count += 1;
+    if (bucket.count > maxRequestsPerWindow) {
+      res.status(429).json({
+        error: 'Too Many Requests',
+        message: 'API rate limit exceeded. Please retry after the current 60s window resets.',
+      });
+      return;
+    }
+    next();
+  });
+
+  // Structured request logging for /api/*
+  app.use('/api', (req, res, next) => {
+    const started = Date.now();
+    res.on('finish', () => {
+      if (process.env.NODE_ENV === 'test' || process.env.SILENCE_API_LOGS === 'true') return;
+      console.log(
+        JSON.stringify({
+          type: 'api_request',
+          timestamp: new Date().toISOString(),
+          method: req.method,
+          path: req.originalUrl,
+          status: res.statusCode,
+          durationMs: Date.now() - started,
+        })
+      );
+    });
+    next();
+  });
+
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/api/health', (_req, res) => {
@@ -55,15 +129,17 @@ export function createApp() {
       service: 'package-zero-compute',
       engineVersion: ENGINE_VERSION,
       computeMode: 'deterministic-typescript',
+      authMode: 'DEMO_MODE_NOT_PRODUCTION_AUTH',
       timestamp: new Date().toISOString(),
     });
   });
 
   // Simulated single-browser demo authentication issuing HMAC-signed bearer token
   app.post('/api/auth/session', (req, res) => {
-    const { actorName, roles } = req.body as {
+    const { actorName, roles, adminDemoCode } = req.body as {
       actorName?: string;
       roles?: unknown;
+      adminDemoCode?: unknown;
     };
     const requestedRoles = roles === undefined ? ['RESEARCHER'] : roles;
     const check = validateRolesStrict(requestedRoles);
@@ -88,6 +164,28 @@ export function createApp() {
       return;
     }
 
+    if (check.roles.includes('ADMIN') && !canAuthorizeAdminSession(req, adminDemoCode)) {
+      recordServerAudit(
+        {
+          actorName: cleanActor,
+          actorRoles: [],
+          action: 'ADMIN_ESCALATION_DENIED',
+          resource: 'auth-session',
+          outcome: 'DENIED',
+          details:
+            'Denied unauthenticated self-elevation to ADMIN role without valid server adminDemoCode or existing ADMIN session.',
+        },
+        req
+      );
+      res.status(403).json({
+        error: 'Admin Elevation Forbidden',
+        message:
+          'Self-service session creation cannot claim ADMIN without a valid server adminDemoCode (PZ_ADMIN_DEMO_CODE) or an active ADMIN bearer token.',
+        authMode: 'DEMO_MODE_NOT_PRODUCTION_AUTH',
+      });
+      return;
+    }
+
     const token = issueDemoSessionToken(cleanActor, check.roles);
 
     recordServerAudit(
@@ -108,6 +206,7 @@ export function createApp() {
       actorName: cleanActor,
       roles: check.roles,
       simulatedAuth: true,
+      authMode: 'DEMO_MODE_NOT_PRODUCTION_AUTH',
       note: 'Single-browser demonstration authentication backed by server-side HMAC signature verification. Production deployment requires external IdP/OIDC + persistent database.',
     });
   });
@@ -165,6 +264,30 @@ export function createApp() {
         res.status(400).json({
           error: 'Validation Error',
           message: err instanceof Error ? err.message : 'Invalid design configuration.',
+        });
+      }
+    }
+  );
+
+  // Engine 3: Material Intelligence evaluation
+  app.post(
+    '/api/engines/material-intelligence',
+    requirePermission('materials:read', 'material-intelligence'),
+    (req, res) => {
+      try {
+        const { materialId, config, customMaterials } = req.body as {
+          materialId?: string;
+          config?: PackageConfiguration;
+          customMaterials?: MaterialCandidate[];
+        };
+        const targetId = materialId || config?.materialId || '';
+        const material = resolveMaterial(targetId, customMaterials);
+        const intelligence = evaluateMaterialIntelligence(material, config);
+        res.json({ material, intelligence });
+      } catch (err) {
+        res.status(400).json({
+          error: 'Material Intelligence Error',
+          message: err instanceof Error ? err.message : 'Invalid material intelligence request.',
         });
       }
     }
@@ -402,16 +525,25 @@ export function createApp() {
   // Module 09: Deterministic Research Assistant (authenticated)
   app.post('/api/assistant/analyze', requireAuth, (req, res) => {
     try {
-      const { question, config, materialId, customMaterials, protection, verification, simulation } =
-        req.body as {
-          question?: string;
-          config?: PackageConfiguration;
-          materialId?: string;
-          customMaterials?: MaterialCandidate[];
-          protection?: ReturnType<typeof computeProtection>;
-          verification?: ReturnType<typeof verifyFinalMaterialState>;
-          simulation?: ReturnType<typeof runLifecycleSimulation>;
-        };
+      const {
+        question,
+        config,
+        materialId,
+        customMaterials,
+        protection,
+        verification,
+        simulation,
+        secondSimulation,
+      } = req.body as {
+        question?: string;
+        config?: PackageConfiguration;
+        materialId?: string;
+        customMaterials?: MaterialCandidate[];
+        protection?: ReturnType<typeof computeProtection>;
+        verification?: ReturnType<typeof verifyFinalMaterialState>;
+        simulation?: LifecycleSimulationRun;
+        secondSimulation?: LifecycleSimulationRun;
+      };
 
       const material =
         materialId || config?.materialId
@@ -424,6 +556,7 @@ export function createApp() {
         protection,
         verification,
         simulation,
+        secondSimulation,
       });
       res.json(analysis);
     } catch (err) {
@@ -532,8 +665,14 @@ export function createApp() {
     }
   );
 
-  app.get('/api/audit', requirePermission('audit:read', 'audit-logs'), (_req, res) => {
-    res.json({ logs: getServerAuditLogs() });
+  app.get('/api/audit', requirePermission('audit:read', 'audit-logs'), (req, res) => {
+    const pageRaw = Number(req.query.page ?? 1);
+    const limitRaw = Number(req.query.limit ?? 50);
+    const pageData = getServerAuditPage(
+      Number.isFinite(pageRaw) ? pageRaw : 1,
+      Number.isFinite(limitRaw) ? limitRaw : 50
+    );
+    res.json(pageData);
   });
 
   app.get('/api/audit/export', requirePermission('audit:read', 'audit-logs-export'), (req, res) => {
@@ -553,6 +692,21 @@ export function createApp() {
       .type('application/json')
       .setHeader('Content-Disposition', 'attachment; filename="package-zero-audit-log.json"')
       .send(exportServerAuditJson());
+  });
+
+  // Sanitized Express error handler for malformed JSON / unhandled API errors
+  app.use('/api', (err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof SyntaxError && 'body' in err) {
+      res.status(400).json({
+        error: 'Malformed JSON',
+        message: 'Request body must be valid JSON.',
+      });
+      return;
+    }
+    res.status(500).json({
+      error: 'Internal Server Error',
+      message: 'An unexpected server error occurred while processing the request.',
+    });
   });
 
   return app;

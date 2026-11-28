@@ -25,6 +25,8 @@ import type {
   LifecycleSimulationRun,
   MaterialCandidate,
   ModelCalculationMetadata,
+  ModelValidationResponse,
+  OptimizationResponse,
   PackageConfiguration,
   ProtectionResult,
   ScientificParameter,
@@ -66,11 +68,61 @@ export interface PersistedWorkspaceState {
   experiments: ExperimentProtocol[];
   simulations: LifecycleSimulationRun[];
   verifications: VerificationResult[];
+  validationRecords: ModelValidationResponse[];
+  optimizationRuns: OptimizationResponse[];
   localAuditLogs: AuditLogEntry[];
 }
 
 export const WORKSPACE_SCHEMA_VERSION = '2.0.0';
 const STORAGE_KEY = 'package_zero_workspace_v2';
+const VALID_USER_ROLES = new Set<UserRole>([
+  'RESEARCHER',
+  'ENGINEER',
+  'LAB_OPERATOR',
+  'SUPERVISOR',
+  'INDUSTRIAL_ANALYST',
+  'ADMIN',
+]);
+
+function validateImportedPackageConfig(cfg: unknown): { ok: true; value: PackageConfiguration } | { ok: false; message: string } {
+  if (!cfg || typeof cfg !== 'object') {
+    return { ok: false, message: 'Invalid workspace backup: packageConfig is missing or malformed.' };
+  }
+  const c = cfg as Partial<PackageConfiguration>;
+  const positiveFields: Array<[keyof PackageConfiguration, string]> = [
+    ['cargoLengthMm', 'cargoLengthMm'],
+    ['cargoWidthMm', 'cargoWidthMm'],
+    ['cargoHeightMm', 'cargoHeightMm'],
+    ['cargoMassG', 'cargoMassG'],
+    ['wallThicknessMm', 'wallThicknessMm'],
+    ['dropHeightCm', 'dropHeightCm'],
+  ];
+  for (const [k, label] of positiveFields) {
+    const v = c[k];
+    if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) {
+      return { ok: false, message: `Invalid workspace backup: ${label} must be a positive finite number.` };
+    }
+  }
+  if (typeof c.infillFraction !== 'number' || !Number.isFinite(c.infillFraction) || c.infillFraction < 0.05 || c.infillFraction > 0.95) {
+    return { ok: false, message: 'Invalid workspace backup: infillFraction must be between 0.05 and 0.95.' };
+  }
+  if (typeof c.compressionLoadN !== 'number' || !Number.isFinite(c.compressionLoadN) || c.compressionLoadN < 0) {
+    return { ok: false, message: 'Invalid workspace backup: compressionLoadN must be non-negative.' };
+  }
+  if (typeof c.relativeHumidityPct !== 'number' || !Number.isFinite(c.relativeHumidityPct) || c.relativeHumidityPct < 0 || c.relativeHumidityPct > 100) {
+    return { ok: false, message: 'Invalid workspace backup: relativeHumidityPct must be between 0 and 100.' };
+  }
+  if (typeof c.materialId !== 'string' || !c.materialId.trim()) {
+    return { ok: false, message: 'Invalid workspace backup: materialId must be a non-empty string.' };
+  }
+  return {
+    ok: true,
+    value: {
+      ...DEFAULT_PACKAGE_CONFIG,
+      ...c,
+    },
+  };
+}
 
 function buildInitialState(mode: WorkspaceMode = 'SYNTHETIC_DEMO'): PersistedWorkspaceState {
   return {
@@ -84,6 +136,8 @@ function buildInitialState(mode: WorkspaceMode = 'SYNTHETIC_DEMO'): PersistedWor
     experiments: mode === 'SYNTHETIC_DEMO' ? SEED_EXPERIMENTS : [],
     simulations: [],
     verifications: mode === 'SYNTHETIC_DEMO' ? SEED_VERIFICATIONS : [],
+    validationRecords: [],
+    optimizationRuns: [],
     localAuditLogs: [
       {
         id: 'aud-local-01',
@@ -103,33 +157,54 @@ function buildInitialState(mode: WorkspaceMode = 'SYNTHETIC_DEMO'): PersistedWor
   };
 }
 
-function loadInitialState(): PersistedWorkspaceState {
+function loadInitialState(): { initial: PersistedWorkspaceState; warning: string | null } {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return buildInitialState('SYNTHETIC_DEMO');
+    if (!raw) return { initial: buildInitialState('SYNTHETIC_DEMO'), warning: null };
     const parsed = JSON.parse(raw) as Partial<PersistedWorkspaceState>;
+    if (!parsed || typeof parsed !== 'object') {
+      return {
+        initial: buildInitialState('SYNTHETIC_DEMO'),
+        warning: 'Stored localStorage state was malformed and has been recovered to workspace defaults.',
+      };
+    }
     const mode: WorkspaceMode =
       parsed.workspaceMode === 'CLEAN_USER' ? 'CLEAN_USER' : 'SYNTHETIC_DEMO';
     const base = buildInitialState(mode);
+    const validRoles = Array.isArray(parsed.activeRoles)
+      ? parsed.activeRoles.filter((r): r is UserRole => VALID_USER_ROLES.has(r as UserRole))
+      : [];
+    const cfgCheck = parsed.packageConfig
+      ? validateImportedPackageConfig(parsed.packageConfig)
+      : { ok: true as const, value: base.packageConfig };
     return {
-      ...base,
-      ...parsed,
-      schemaVersion: WORKSPACE_SCHEMA_VERSION,
-      workspaceMode: mode,
-      activeRoles:
-        Array.isArray(parsed.activeRoles) && parsed.activeRoles.length > 0
-          ? parsed.activeRoles
-          : base.activeRoles,
-      experiments: Array.isArray(parsed.experiments) ? parsed.experiments : base.experiments,
-      simulations: Array.isArray(parsed.simulations) ? parsed.simulations : base.simulations,
-      verifications: Array.isArray(parsed.verifications) ? parsed.verifications : base.verifications,
-      customMaterials: Array.isArray(parsed.customMaterials) ? parsed.customMaterials : [],
-      localAuditLogs: Array.isArray(parsed.localAuditLogs)
-        ? parsed.localAuditLogs
-        : base.localAuditLogs,
+      initial: {
+        ...base,
+        ...parsed,
+        schemaVersion: WORKSPACE_SCHEMA_VERSION,
+        workspaceMode: mode,
+        packageConfig: cfgCheck.ok ? cfgCheck.value : base.packageConfig,
+        activeRoles: validRoles.length > 0 ? validRoles : base.activeRoles,
+        experiments: Array.isArray(parsed.experiments) ? parsed.experiments : base.experiments,
+        simulations: Array.isArray(parsed.simulations) ? parsed.simulations : base.simulations,
+        verifications: Array.isArray(parsed.verifications) ? parsed.verifications : base.verifications,
+        validationRecords: Array.isArray(parsed.validationRecords) ? parsed.validationRecords : [],
+        optimizationRuns: Array.isArray(parsed.optimizationRuns) ? parsed.optimizationRuns : [],
+        customMaterials: Array.isArray(parsed.customMaterials) ? parsed.customMaterials : [],
+        localAuditLogs: Array.isArray(parsed.localAuditLogs)
+          ? parsed.localAuditLogs
+          : base.localAuditLogs,
+      },
+      warning: cfgCheck.ok
+        ? null
+        : 'Stored package configuration in localStorage had invalid parameters and was reset to defaults.',
     };
   } catch {
-    return buildInitialState('SYNTHETIC_DEMO');
+    return {
+      initial: buildInitialState('SYNTHETIC_DEMO'),
+      warning:
+        'Corrupted JSON was detected in browser localStorage. Workspace recovered safely to default state.',
+    };
   }
 }
 
@@ -140,7 +215,14 @@ interface WorkspaceContextValue {
   switchWorkspaceMode: (mode: WorkspaceMode) => void;
   activeRoles: UserRole[];
   actorName: string;
-  setActiveRoles: (roles: UserRole[]) => void;
+  setActiveRoles: (
+    roles: UserRole[],
+    adminDemoCode?: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  roleSwitchError: string | null;
+  clearRoleSwitchError: () => void;
+  storageWarning: string | null;
+  dismissStorageWarning: () => void;
   setActorName: (name: string) => void;
   sessionReady: boolean;
   disclosureLevel: DisclosureLevel;
@@ -165,6 +247,10 @@ interface WorkspaceContextValue {
   verifications: VerificationResult[];
   activeVerification: VerificationResult | null;
   addVerification: (ver: VerificationResult) => void;
+  validationRecords: ModelValidationResponse[];
+  addValidationRecord: (rec: ModelValidationResponse) => void;
+  optimizationRuns: OptimizationResponse[];
+  addOptimizationRun: (run: OptimizationResponse) => void;
   localAuditLogs: AuditLogEntry[];
   appendAuditLog: (entry: AuditLogEntry) => void;
   notifications: WorkspaceNotification[];
@@ -201,7 +287,10 @@ function readRouteFromLocation(): AppRoute {
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [route, setRoute] = useState<AppRoute>(readRouteFromLocation);
-  const [state, setState] = useState<PersistedWorkspaceState>(loadInitialState);
+  const initialBoot = useMemo(() => loadInitialState(), []);
+  const [state, setState] = useState<PersistedWorkspaceState>(initialBoot.initial);
+  const [storageWarning, setStorageWarning] = useState<string | null>(initialBoot.warning);
+  const [roleSwitchError, setRoleSwitchError] = useState<string | null>(null);
   const [formation, setFormation] = useState<FormationResult | null>(null);
   const [protection, setProtection] = useState<ProtectionResult | null>(null);
   const [designError, setDesignError] = useState<string | null>(null);
@@ -238,28 +327,60 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   }, [state]);
 
   // Issue server-signed session token on mount & whenever simulated demo roles/actor change
-  const issueSession = useCallback(async (actorName: string, roles: UserRole[]) => {
-    const res = await fetch('/api/auth/session', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ actorName, roles }),
-    });
-    if (!res.ok) {
-      throw new Error('Failed to issue server demonstration session token.');
-    }
-    const data = (await res.json()) as { token: string };
-    tokenRef.current = data.token;
-    setSessionToken(data.token);
-    return data.token;
-  }, []);
+  const issueSession = useCallback(
+    async (actorName: string, roles: UserRole[], adminDemoCode?: string) => {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (tokenRef.current) {
+        headers.Authorization = `Bearer ${tokenRef.current}`;
+      }
+      const res = await fetch('/api/auth/session', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          actorName,
+          roles,
+          ...(adminDemoCode ? { adminDemoCode } : {}),
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        token?: string;
+        message?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.token) {
+        throw new Error(
+          data.message || data.error || `Failed to issue demonstration session (${res.status}).`
+        );
+      }
+      tokenRef.current = data.token;
+      setSessionToken(data.token);
+      return data.token;
+    },
+    []
+  );
 
   useEffect(() => {
     let cancelled = false;
-    issueSession(state.actorName, state.activeRoles).catch(() => {
-      if (!cancelled) {
-        tokenRef.current = null;
-        setSessionToken(null);
+    issueSession(state.actorName, state.activeRoles).catch(async (err) => {
+      if (cancelled) return;
+      // If persisted localStorage included ADMIN without an active ADMIN bearer token,
+      // safely fall back to non-admin roles so the workspace remains operational.
+      if (state.activeRoles.includes('ADMIN')) {
+        const nonAdmin: UserRole[] = state.activeRoles.filter((r) => r !== 'ADMIN');
+        const fallbackRoles: UserRole[] = nonAdmin.length > 0 ? nonAdmin : ['RESEARCHER'];
+        setRoleSwitchError(
+          err instanceof Error
+            ? err.message
+            : 'ADMIN role requires re-authentication with the server admin demo code.'
+        );
+        setState((prev) => ({
+          ...prev,
+          activeRoles: fallbackRoles,
+        }));
+        return;
       }
+      tokenRef.current = null;
+      setSessionToken(null);
     });
     return () => {
       cancelled = true;
@@ -384,6 +505,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
             protection: protection || undefined,
             verification: activeVerification || undefined,
             simulation: activeSimulation || undefined,
+            secondSimulation: state.simulations[1] || undefined,
           }),
         });
         setAssistantData(data);
@@ -398,6 +520,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       protection,
       activeVerification,
       activeSimulation,
+      state.simulations,
     ]
   );
 
@@ -407,17 +530,36 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     }
   }, [assistantOpen, sessionToken, refreshAssistant]);
 
-  const setActiveRoles = useCallback((roles: UserRole[]) => {
-    const safeRoles: UserRole[] = roles.length > 0 ? roles : ['RESEARCHER'];
-    setState((prev) => ({
-      ...prev,
-      activeRoles: safeRoles,
-      disclosureLevel:
-        safeRoles.includes('ADMIN') && prev.disclosureLevel === 'STANDARD'
-          ? 'ADMINISTRATOR'
-          : prev.disclosureLevel,
-    }));
-  }, []);
+  const setActiveRoles = useCallback(
+    async (
+      roles: UserRole[],
+      adminDemoCode?: string
+    ): Promise<{ ok: boolean; error?: string }> => {
+      const safeRoles: UserRole[] = roles.length > 0 ? roles : ['RESEARCHER'];
+      setRoleSwitchError(null);
+      try {
+        await issueSession(state.actorName, safeRoles, adminDemoCode);
+        setState((prev) => ({
+          ...prev,
+          activeRoles: safeRoles,
+          disclosureLevel:
+            safeRoles.includes('ADMIN') && prev.disclosureLevel === 'STANDARD'
+              ? 'ADMINISTRATOR'
+              : prev.disclosureLevel,
+        }));
+        return { ok: true };
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : 'Unable to switch demonstration roles.';
+        setRoleSwitchError(message);
+        return { ok: false, error: message };
+      }
+    },
+    [issueSession, state.actorName]
+  );
+
+  const clearRoleSwitchError = useCallback(() => setRoleSwitchError(null), []);
+  const dismissStorageWarning = useCallback(() => setStorageWarning(null), []);
 
   const setActorName = useCallback((actorName: string) => {
     setState((prev) => ({ ...prev, actorName }));
@@ -468,6 +610,20 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
+  const addValidationRecord = useCallback((rec: ModelValidationResponse) => {
+    setState((prev) => ({
+      ...prev,
+      validationRecords: [rec, ...prev.validationRecords].slice(0, 30),
+    }));
+  }, []);
+
+  const addOptimizationRun = useCallback((run: OptimizationResponse) => {
+    setState((prev) => ({
+      ...prev,
+      optimizationRuns: [run, ...prev.optimizationRuns].slice(0, 20),
+    }));
+  }, []);
+
   const appendAuditLog = useCallback((entry: AuditLogEntry) => {
     setState((prev) => ({
       ...prev,
@@ -515,21 +671,48 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           message: 'Invalid workspace backup file: missing packageConfig or state structure.',
         };
       }
+      const cfgCheck = validateImportedPackageConfig(candidate.packageConfig);
+      if (!cfgCheck.ok) {
+        return { ok: false, message: cfgCheck.message };
+      }
+      const arrayChecks: Array<[unknown, string]> = [
+        [candidate.experiments, 'experiments'],
+        [candidate.simulations, 'simulations'],
+        [candidate.verifications, 'verifications'],
+        [candidate.customMaterials, 'customMaterials'],
+        [candidate.localAuditLogs, 'localAuditLogs'],
+      ];
+      for (const [val, field] of arrayChecks) {
+        if (val !== undefined && !Array.isArray(val)) {
+          return {
+            ok: false,
+            message: `Invalid workspace backup: ${field} must be an array when provided.`,
+          };
+        }
+      }
       const mode: WorkspaceMode =
         candidate.workspaceMode === 'CLEAN_USER' ? 'CLEAN_USER' : 'SYNTHETIC_DEMO';
       const base = buildInitialState(mode);
+      const validRoles = Array.isArray(candidate.activeRoles)
+        ? candidate.activeRoles.filter((r): r is UserRole => VALID_USER_ROLES.has(r as UserRole))
+        : [];
+      const importedNonAdmin = validRoles.filter((r) => r !== 'ADMIN');
       setState({
         ...base,
         ...candidate,
         schemaVersion: WORKSPACE_SCHEMA_VERSION,
         workspaceMode: mode,
-        activeRoles:
-          Array.isArray(candidate.activeRoles) && candidate.activeRoles.length > 0
-            ? candidate.activeRoles
-            : base.activeRoles,
+        packageConfig: cfgCheck.value,
+        activeRoles: importedNonAdmin.length > 0 ? importedNonAdmin : base.activeRoles,
         experiments: Array.isArray(candidate.experiments) ? candidate.experiments : [],
         simulations: Array.isArray(candidate.simulations) ? candidate.simulations : [],
         verifications: Array.isArray(candidate.verifications) ? candidate.verifications : [],
+        validationRecords: Array.isArray(candidate.validationRecords)
+          ? candidate.validationRecords
+          : [],
+        optimizationRuns: Array.isArray(candidate.optimizationRuns)
+          ? candidate.optimizationRuns
+          : [],
         customMaterials: Array.isArray(candidate.customMaterials) ? candidate.customMaterials : [],
         localAuditLogs: Array.isArray(candidate.localAuditLogs) ? candidate.localAuditLogs : [],
       });
@@ -544,6 +727,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const resetWorkspaceToDefaults = useCallback((mode: WorkspaceMode = 'SYNTHETIC_DEMO') => {
     window.localStorage.removeItem(STORAGE_KEY);
+    setStorageWarning(null);
+    setRoleSwitchError(null);
     setState(buildInitialState(mode));
   }, []);
 
@@ -621,6 +806,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     activeRoles: state.activeRoles,
     actorName: state.actorName,
     setActiveRoles,
+    roleSwitchError,
+    clearRoleSwitchError,
+    storageWarning,
+    dismissStorageWarning,
     setActorName,
     sessionReady: Boolean(sessionToken),
     disclosureLevel: state.disclosureLevel,
@@ -645,6 +834,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     verifications: state.verifications,
     activeVerification,
     addVerification,
+    validationRecords: state.validationRecords,
+    addValidationRecord,
+    optimizationRuns: state.optimizationRuns,
+    addOptimizationRun,
     localAuditLogs: state.localAuditLogs,
     appendAuditLog,
     notifications,

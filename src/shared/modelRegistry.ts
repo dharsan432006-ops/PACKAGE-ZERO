@@ -43,9 +43,15 @@ export const SCIENTIFIC_MODEL_REGISTRY: ModelCalculationMetadata[] = [
         errorMetrics: {
           mae: 0,
           rmse: 0,
+          bias: 0,
           mapePct: 0,
           r2: null,
           sampleCount: 1,
+          minResidual: 0,
+          maxResidual: 0,
+          medianResidual: 0,
+          stdDevResidual: 0,
+          meanResidualCi95: null,
         },
         testDate: '2026-11-26',
         validationNotes:
@@ -207,9 +213,15 @@ export const SCIENTIFIC_MODEL_REGISTRY: ModelCalculationMetadata[] = [
         errorMetrics: {
           mae: 0,
           rmse: 0,
+          bias: 0,
           mapePct: 0,
           r2: null,
           sampleCount: 1,
+          minResidual: 0,
+          maxResidual: 0,
+          medianResidual: 0,
+          stdDevResidual: 0,
+          meanResidualCi95: null,
         },
         testDate: '2026-11-26',
         validationNotes:

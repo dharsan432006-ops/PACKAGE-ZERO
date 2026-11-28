@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   ChevronLeft,
   ChevronRight,
+  Download,
   GitCompare,
   Lock,
   Pause,
@@ -16,6 +17,7 @@ import {
   BarChart,
   CartesianGrid,
   ComposedChart,
+  Legend,
   Line,
   ResponsiveContainer,
   Tooltip,
@@ -195,6 +197,9 @@ export function SimulatorPage() {
     const cfgA = runA.parameterSnapshot?.config;
     const cfgB = runB.parameterSnapshot?.config;
 
+    const paramIdsA = (runA.parameterSnapshot?.parameterIds || []).join(', ');
+    const paramIdsB = (runB.parameterSnapshot?.parameterIds || []).join(', ');
+
     const inputDiffs = [
       {
         label: 'Material',
@@ -242,6 +247,12 @@ export function SimulatorPage() {
         valA: `${runA.modelVersion} / ${runA.datasetVersion}`,
         valB: `${runB.modelVersion} / ${runB.datasetVersion}`,
         changed: versionMismatch,
+      },
+      {
+        label: 'Tracked Parameter IDs',
+        valA: paramIdsA || 'None',
+        valB: paramIdsB || 'None',
+        changed: paramIdsA !== paramIdsB,
       },
     ];
 
@@ -769,16 +780,69 @@ export function SimulatorPage() {
                 Side-by-side input parameter diff, model/dataset version audit, and deterministic output deltas.
               </p>
             </div>
-            {simulations.length === 1 && canRun && (
+            <div className="flex flex-wrap items-center gap-2">
+              {simulations.length === 1 && canRun && (
+                <button
+                  type="button"
+                  disabled={running}
+                  onClick={handleRunComparisonVariant}
+                  className="rounded-xl border border-[#1E3A9A] bg-[#EEF4FF] px-3 py-1.5 font-semibold text-[#1E3A9A] hover:bg-[#DCE8FF] disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  + Run +15 °C Variant to Compare
+                </button>
+              )}
               <button
                 type="button"
-                disabled={running}
-                onClick={handleRunComparisonVariant}
-                className="rounded-xl border border-[#1E3A9A] bg-[#EEF4FF] px-3 py-1.5 font-semibold text-[#1E3A9A] hover:bg-[#DCE8FF] disabled:opacity-50 whitespace-nowrap shrink-0"
+                onClick={() => {
+                  const blob = new Blob([JSON.stringify(comparison, null, 2)], {
+                    type: 'application/json',
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `simulation-comparison-${Date.now()}.json`;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                }}
+                className="flex items-center gap-1 rounded-xl border border-[#D8E6FB] bg-white px-2.5 py-1.5 font-semibold text-[#172033] hover:border-[#1E3A9A]"
               >
-                + Run +15 °C Variant to Compare
+                <Download className="h-3.5 w-3.5" /> Export JSON
               </button>
-            )}
+              <button
+                type="button"
+                onClick={() => {
+                  const md = [
+                    `# PACKAGE-ZERO Simulation Comparison Report`,
+                    ``,
+                    `- **Run A:** ${comparison.runA.id} (${comparison.runA.materialName}, ${comparison.runA.terminationPathway}, ${comparison.runA.terminationTempC} °C)`,
+                    `- **Run B:** ${comparison.runB.id} (${comparison.runB.materialName}, ${comparison.runB.terminationPathway}, ${comparison.runB.terminationTempC} °C)`,
+                    ``,
+                    `## Output Deltas (Run B - Run A)`,
+                    ...comparison.outputDeltas.map(
+                      (d) =>
+                        `- **${d.label}:** ${d.a} ${d.unit} -> ${d.b} ${d.unit} (Delta: ${d.diff > 0 ? `+${d.diff}` : d.diff} ${d.unit}${d.pct !== null ? `, ${d.pct}%` : ''})`
+                    ),
+                    ``,
+                    `## Causal Parameter Attribution`,
+                    ...comparison.causalNotes.map((n) => `- ${n}`),
+                  ].join('\n');
+                  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8;' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `simulation-comparison-${Date.now()}.md`;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                }}
+                className="flex items-center gap-1 rounded-xl border border-[#D8E6FB] bg-white px-2.5 py-1.5 font-semibold text-[#172033] hover:border-[#1E3A9A]"
+              >
+                <Download className="h-3.5 w-3.5" /> Export MD
+              </button>
+            </div>
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -900,6 +964,66 @@ export function SimulatorPage() {
               ))}
             </ul>
           </div>
+
+          {simulations.length >= 2 && (
+            <div className="mt-5 grid gap-5 border-t border-[#E4EEFD] pt-4 lg:grid-cols-12">
+              <div className="min-w-0 lg:col-span-6">
+                <div className="font-semibold text-[#172033]">
+                  Monte Carlo Residual Distribution Across Recent Runs (p5 / p50 / p95)
+                </div>
+                <div className="mt-2 h-52 w-full min-w-0">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={simulations.slice(0, 6).map((s) => ({
+                        run: s.id.slice(-6),
+                        p5: s.monteCarlo.residualMassStats.p5,
+                        p50: s.monteCarlo.residualMassStats.p50,
+                        p95: s.monteCarlo.residualMassStats.p95,
+                      }))}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E4EEFD" />
+                      <XAxis dataKey="run" tick={{ fill: '#5B6B86', fontSize: 10 }} />
+                      <YAxis unit=" g" tick={{ fill: '#5B6B86', fontSize: 10 }} />
+                      <Tooltip />
+                      <Legend wrapperStyle={{ fontSize: '11px' }} />
+                      <Bar dataKey="p5" name="p5 (g)" fill="#4C9AFF" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="p50" name="p50 Median (g)" fill="#1E3A9A" radius={[3, 3, 0, 0]} />
+                      <Bar dataKey="p95" name="p95 (g)" fill="#F59E0B" radius={[3, 3, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+              <div className="overflow-x-auto lg:col-span-6">
+                <div className="font-semibold text-[#172033]">
+                  Multi-Run Comparison Matrix (Up to 6 Runs)
+                </div>
+                <table className="mt-2 w-full text-left font-mono text-[11px] tabular-nums">
+                  <thead className="border-b border-[#D8E6FB] font-sans text-[#5B6B86]">
+                    <tr>
+                      <th className="py-1.5 pr-2">Run ID</th>
+                      <th className="py-1.5 px-2">Temp</th>
+                      <th className="py-1.5 px-2 text-right">Residual</th>
+                      <th className="py-1.5 px-2 text-right">Recovered</th>
+                      <th className="py-1.5 pl-2 text-right">Energy</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E4EEFD]">
+                    {simulations.slice(0, 6).map((s) => (
+                      <tr key={s.id}>
+                        <td className="py-1.5 pr-2 text-[#1E3A9A]">{s.id.slice(-8)}</td>
+                        <td className="py-1.5 px-2">{s.terminationTempC} °C</td>
+                        <td className="py-1.5 px-2 text-right">{s.summary.finalRemainingMassG} g</td>
+                        <td className="py-1.5 px-2 text-right text-[#059669]">
+                          {s.summary.finalRecoveredMassG} g
+                        </td>
+                        <td className="py-1.5 pl-2 text-right">{s.summary.totalEnergyKJ} kJ</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

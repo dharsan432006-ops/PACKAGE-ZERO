@@ -35,6 +35,10 @@ export function SettingsPage() {
     switchWorkspaceMode,
     activeRoles,
     setActiveRoles,
+    roleSwitchError,
+    clearRoleSwitchError,
+    storageWarning,
+    dismissStorageWarning,
     actorName,
     setActorName,
     disclosureLevel,
@@ -46,20 +50,39 @@ export function SettingsPage() {
   } = useWorkspace();
 
   const [serverLogs, setServerLogs] = useState<AuditLogEntry[]>([]);
+  const [auditPage, setAuditPage] = useState(1);
+  const [auditLimit, setAuditLimit] = useState(10);
+  const [auditTotal, setAuditTotal] = useState(0);
+  const [auditTotalPages, setAuditTotalPages] = useState(1);
   const [auditError, setAuditError] = useState<string | null>(null);
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [pendingAdminRoles, setPendingAdminRoles] = useState<UserRole[] | null>(null);
+  const [adminCodeInput, setAdminCodeInput] = useState('');
+  const [roleSwitchBusy, setRoleSwitchBusy] = useState(false);
 
   const canReadAudit = can('audit:read');
 
-  const fetchServerAudit = async () => {
+  const fetchServerAudit = async (page = auditPage, limit = auditLimit) => {
     if (!canReadAudit) {
       setServerLogs([]);
+      setAuditTotal(0);
+      setAuditTotalPages(1);
       return;
     }
     try {
-      const data = await apiFetch<{ logs: AuditLogEntry[] }>('/api/audit');
+      const data = await apiFetch<{
+        logs: AuditLogEntry[];
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+      }>(`/api/audit?page=${page}&limit=${limit}`);
       setServerLogs(data.logs);
+      setAuditPage(data.page);
+      setAuditLimit(data.limit);
+      setAuditTotal(data.total);
+      setAuditTotalPages(data.totalPages);
       setAuditError(null);
     } catch (err) {
       setAuditError(err instanceof Error ? err.message : 'Unable to load server audit logs.');
@@ -79,22 +102,43 @@ export function SettingsPage() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      await fetchServerAudit();
+      await fetchServerAudit(auditPage, auditLimit);
     } catch (err) {
       setAuditError(err instanceof Error ? err.message : 'Unable to export server audit log.');
     }
   };
 
   useEffect(() => {
-    fetchServerAudit();
-  }, [canReadAudit, activeRoles]);
+    fetchServerAudit(auditPage, auditLimit);
+  }, [canReadAudit, activeRoles, auditPage, auditLimit]);
 
-  const toggleRole = (role: UserRole) => {
+  const toggleRole = async (role: UserRole) => {
+    clearRoleSwitchError();
     if (activeRoles.includes(role)) {
       if (activeRoles.length === 1) return;
-      setActiveRoles(activeRoles.filter((r) => r !== role));
+      setPendingAdminRoles(null);
+      await setActiveRoles(activeRoles.filter((r) => r !== role));
+    } else if (role === 'ADMIN') {
+      setPendingAdminRoles([...activeRoles, 'ADMIN']);
+      setAdminCodeInput('');
     } else {
-      setActiveRoles([...activeRoles, role]);
+      setPendingAdminRoles(null);
+      await setActiveRoles([...activeRoles, role]);
+    }
+  };
+
+  const handleConfirmAdminElevation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingAdminRoles) return;
+    setRoleSwitchBusy(true);
+    try {
+      const res = await setActiveRoles(pendingAdminRoles, adminCodeInput);
+      if (res.ok) {
+        setPendingAdminRoles(null);
+        setAdminCodeInput('');
+      }
+    } finally {
+      setRoleSwitchBusy(false);
     }
   };
 
@@ -138,6 +182,22 @@ export function SettingsPage() {
         </div>
       </div>
 
+      {storageWarning && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-[#991B1B]">
+          <div>
+            <span className="font-mono font-bold">LOCAL STORAGE RECOVERY NOTICE: </span>
+            {storageWarning}
+          </div>
+          <button
+            type="button"
+            onClick={dismissStorageWarning}
+            className="rounded-lg border border-red-300 bg-white px-2.5 py-1 font-semibold text-[#991B1B] hover:bg-red-100"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Explicit Simulated Auth & Persistence Disclosure */}
       <div className="rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-xs text-[#172033]">
         <div className="font-mono font-bold text-[#B45309]">
@@ -161,6 +221,19 @@ export function SettingsPage() {
             <Shield className="h-4 w-4 text-[#1E3A9A]" />
             Active Session Identity & Role Assignment
           </h2>
+
+          {roleSwitchError && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[#DC2626]">
+              <span>{roleSwitchError}</span>
+              <button
+                type="button"
+                onClick={clearRoleSwitchError}
+                className="shrink-0 font-semibold underline"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -193,7 +266,7 @@ export function SettingsPage() {
                 <button
                   key={role}
                   type="button"
-                  onClick={() => toggleRole(role)}
+                  onClick={() => void toggleRole(role)}
                   className={`rounded-2xl border p-3.5 text-left transition-colors ${
                     active
                       ? 'border-[#1E3A9A] bg-[#EEF4FF]'
@@ -203,7 +276,7 @@ export function SettingsPage() {
                   <div className="flex items-center justify-between">
                     <span className="font-mono font-bold text-[#1E3A9A]">{role}</span>
                     <span className="font-mono text-[10px] font-semibold text-[#172033]">
-                      {active ? 'ACTIVE' : 'INACTIVE'}
+                      {active ? 'ACTIVE' : role === 'ADMIN' ? 'REQUIRES CODE' : 'INACTIVE'}
                     </span>
                   </div>
                   <div className="mt-1 font-semibold text-[#172033]">{meta.title}</div>
@@ -212,6 +285,48 @@ export function SettingsPage() {
               );
             })}
           </div>
+
+          {pendingAdminRoles && (
+            <form
+              onSubmit={handleConfirmAdminElevation}
+              className="space-y-2.5 rounded-2xl border border-[#1E3A9A] bg-[#EEF4FF] p-3.5"
+            >
+              <div className="font-semibold text-[#1E3A9A]">
+                Admin Elevation Verification Required
+              </div>
+              <p className="text-[11px] text-[#5B6B86]">
+                Enter the server-configured <code className="text-[#172033]">PZ_ADMIN_DEMO_CODE</code>{' '}
+                to authorize the <code className="text-[#172033]">ADMIN</code> demonstration role.
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="password"
+                  value={adminCodeInput}
+                  onChange={(e) => setAdminCodeInput(e.target.value)}
+                  placeholder="Enter server PZ_ADMIN_DEMO_CODE"
+                  aria-label="Server Admin Demo Code"
+                  className="min-w-[200px] flex-1 rounded-xl border border-[#D8E6FB] bg-white px-3 py-1.5 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={roleSwitchBusy || !adminCodeInput.trim()}
+                  className="rounded-xl bg-[#1E3A9A] px-3 py-1.5 font-semibold text-white hover:bg-[#172E7D] disabled:opacity-50"
+                >
+                  {roleSwitchBusy ? 'Verifying...' : 'Confirm ADMIN'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingAdminRoles(null);
+                    setAdminCodeInput('');
+                  }}
+                  className="rounded-xl border border-[#D8E6FB] bg-white px-3 py-1.5 font-semibold text-[#172033]"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
         </div>
 
         {/* Workspace Mode & Backup Controls */}
@@ -357,7 +472,20 @@ export function SettingsPage() {
               Backend Server Audit Log
             </h2>
             {canReadAudit && (
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
+                <select
+                  aria-label="Audit entries per page"
+                  value={auditLimit}
+                  onChange={(e) => {
+                    setAuditLimit(Number(e.target.value));
+                    setAuditPage(1);
+                  }}
+                  className="rounded-lg border border-[#D8E6FB] bg-white px-2 py-1 text-[11px] text-[#172033]"
+                >
+                  <option value={10}>10 / page</option>
+                  <option value={20}>20 / page</option>
+                  <option value={50}>50 / page</option>
+                </select>
                 <button
                   type="button"
                   onClick={handleExportServerAudit}
@@ -367,7 +495,7 @@ export function SettingsPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={fetchServerAudit}
+                  onClick={() => void fetchServerAudit(auditPage, auditLimit)}
                   className="flex items-center gap-1 text-[#1E3A9A] hover:underline"
                 >
                   <RefreshCw className="h-3 w-3" /> Refresh
@@ -383,34 +511,61 @@ export function SettingsPage() {
           ) : auditError ? (
             <div className="mt-3 text-[#DC2626]">{auditError}</div>
           ) : (
-            <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
-              {serverLogs.map((log) => (
-                <div
-                  key={log.id}
-                  className="rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-2.5"
-                >
-                  <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                    <span className="truncate font-bold text-[#172033]">
-                      {log.action} · {log.actorName}
-                    </span>
-                    <span
-                      className={
-                        log.outcome === 'ALLOWED' ? 'text-[#059669]' : 'text-[#DC2626]'
-                      }
-                    >
-                      {log.outcome}
-                    </span>
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-[#5B6B86]">{log.details}</div>
-                  {(log.eventId || log.requestContext?.path) && (
-                    <div className="mt-1 truncate font-mono text-[10px] text-[#8A99B2]">
-                      {log.eventId ? `Event ${log.eventId.slice(0, 8)}` : ''}
-                      {log.requestContext?.path ? ` · ${log.requestContext.method || ''} ${log.requestContext.path}` : ''}
+            <>
+              <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
+                {serverLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                      <span className="truncate font-bold text-[#172033]">
+                        {log.action} · {log.actorName}
+                      </span>
+                      <span
+                        className={
+                          log.outcome === 'ALLOWED' ? 'text-[#059669]' : 'text-[#DC2626]'
+                        }
+                      >
+                        {log.outcome}
+                      </span>
                     </div>
-                  )}
+                    <div className="mt-0.5 text-[11px] text-[#5B6B86]">{log.details}</div>
+                    {(log.eventId || log.requestContext?.path) && (
+                      <div className="mt-1 truncate font-mono text-[10px] text-[#8A99B2]">
+                        {log.eventId ? `Event ${log.eventId.slice(0, 8)}` : ''}
+                        {log.requestContext?.path
+                          ? ` · ${log.requestContext.method || ''} ${log.requestContext.path}`
+                          : ''}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 flex items-center justify-between border-t border-[#E4EEFD] pt-2.5 text-[11px] text-[#5B6B86]">
+                <span className="font-mono">
+                  Page {auditPage} of {auditTotalPages} ({auditTotal} total)
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={auditPage <= 1}
+                    onClick={() => setAuditPage((p) => Math.max(1, p - 1))}
+                    className="rounded-lg border border-[#D8E6FB] bg-white px-2.5 py-1 font-semibold text-[#172033] hover:border-[#1E3A9A] disabled:opacity-40"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={auditPage >= auditTotalPages}
+                    onClick={() => setAuditPage((p) => Math.min(auditTotalPages, p + 1))}
+                    className="rounded-lg border border-[#D8E6FB] bg-white px-2.5 py-1 font-semibold text-[#172033] hover:border-[#1E3A9A] disabled:opacity-40"
+                  >
+                    Next
+                  </button>
                 </div>
-              ))}
-            </div>
+              </div>
+            </>
           )}
         </div>
 

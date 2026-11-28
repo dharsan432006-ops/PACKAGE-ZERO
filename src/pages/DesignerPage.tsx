@@ -1,4 +1,4 @@
-import { CheckCircle2, Eye, EyeOff, Layers, Lock, SlidersHorizontal } from 'lucide-react';
+import { CheckCircle2, Download, Eye, EyeOff, Layers, Lock, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import {
   CartesianGrid,
@@ -66,6 +66,8 @@ export function DesignerPage() {
     protection,
     designError,
     disclosureLevel,
+    optimizationRuns,
+    addOptimizationRun,
     navigate,
   } = useWorkspace();
 
@@ -154,6 +156,7 @@ export function DesignerPage() {
         }),
       });
       setOptResult(data.optimization);
+      addOptimizationRun(data.optimization);
     } catch (err) {
       setOptError(err instanceof Error ? err.message : 'Multi-parameter optimization failed.');
     } finally {
@@ -493,9 +496,110 @@ export function DesignerPage() {
               </div>
 
               <div className="pz-card p-5 text-xs">
-                <h2 className="font-display text-base font-bold text-[#172033]">
-                  Pareto-Optimal Candidate Configurations ({optResult.paretoFrontier.length})
-                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-base font-bold text-[#172033]">
+                      Pareto-Optimal Candidate Configurations ({optResult.paretoFrontier.length})
+                    </h2>
+                    <div className="mt-0.5 font-mono text-[11px] text-[#5B6B86]">
+                      Model {optResult.modelVersion} · Dataset {optResult.datasetVersion} · Minimize:{' '}
+                      {optResult.objectiveDirections?.minimize.join(', ')} · Maximize:{' '}
+                      {optResult.objectiveDirections?.maximize.join(', ')}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {optimizationRuns.length > 1 && (
+                      <select
+                        value={optResult.id || ''}
+                        onChange={(e) => {
+                          const found = optimizationRuns.find((r) => r.id === e.target.value);
+                          if (found) setOptResult(found);
+                        }}
+                        className="rounded-xl border border-[#D8E6FB] bg-white px-2.5 py-1.5 font-mono text-[11px]"
+                      >
+                        {optimizationRuns.map((run, idx) => (
+                          <option key={run.id || idx} value={run.id || ''}>
+                            Sweep #{optimizationRuns.length - idx} ({run.constraints.pathwayId} ·{' '}
+                            {run.paretoCount} Pareto)
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const rows = [
+                          [
+                            'Material',
+                            'WallMm',
+                            'Infill',
+                            'MassG',
+                            'UncertaintyMassG',
+                            'PeakG',
+                            'BucklingSF',
+                            'EnergyKJ',
+                            'ResidualG',
+                            'RecoveryPct',
+                            'ParetoOptimal',
+                          ],
+                          ...optResult.paretoFrontier.map((c) => [
+                            c.materialName,
+                            String(c.wallThicknessMm),
+                            String(c.infillFraction),
+                            String(c.totalPackageMassG),
+                            String(c.uncertaintyMassG),
+                            String(c.estimatedPeakG),
+                            String(c.compressionSafetyFactor),
+                            String(c.totalEnergyKJ),
+                            String(c.finalRemainingMassG),
+                            String(c.recoveryEfficiencyPct),
+                            String(c.paretoOptimal),
+                          ]),
+                        ];
+                        const csv = rows
+                          .map((r) => r.map((x) => `"${x.replace(/"/g, '""')}"`).join(','))
+                          .join('\n');
+                        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `pareto-candidates-${Date.now()}.csv`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="flex items-center gap-1 rounded-xl border border-[#D8E6FB] bg-white px-2.5 py-1.5 font-semibold text-[#172033] hover:border-[#1E3A9A]"
+                    >
+                      <Download className="h-3.5 w-3.5" /> CSV
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const blob = new Blob([JSON.stringify(optResult, null, 2)], {
+                          type: 'application/json',
+                        });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `pareto-sweep-${Date.now()}.json`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                      }}
+                      className="flex items-center gap-1 rounded-xl border border-[#D8E6FB] bg-white px-2.5 py-1.5 font-semibold text-[#172033] hover:border-[#1E3A9A]"
+                    >
+                      <Download className="h-3.5 w-3.5" /> JSON
+                    </button>
+                  </div>
+                </div>
+                {optResult.uncertaintyDisclosure && (
+                  <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-[#5B6B86]">
+                    <strong className="text-[#B45309]">Uncertainty Disclosure:</strong>{' '}
+                    {optResult.uncertaintyDisclosure}
+                  </div>
+                )}
                 {optResult.paretoFrontier.length === 0 ? (
                   <div className="mt-3 rounded border border-amber-200 bg-amber-50 p-3 text-[#D97706]">
                     No candidates met all protection constraints under the current bounds. Widen
@@ -510,6 +614,7 @@ export function DesignerPage() {
                           <th className="py-2 px-2 text-right font-semibold">Wall (mm)</th>
                           <th className="py-2 px-2 text-right font-semibold">Infill</th>
                           <th className="py-2 px-2 text-right font-semibold">Mass (g)</th>
+                          <th className="py-2 px-2 text-right font-semibold">±σ Mass</th>
                           <th className="py-2 px-2 text-right font-semibold">Peak G</th>
                           <th className="py-2 px-2 text-right font-semibold">SF</th>
                           <th className="py-2 px-2 text-right font-semibold">Energy (kJ)</th>
@@ -533,6 +638,9 @@ export function DesignerPage() {
                             </td>
                             <td className="py-2 px-2 text-right font-semibold">
                               {c.totalPackageMassG}
+                            </td>
+                            <td className="py-2 px-2 text-right text-[#5B6B86]">
+                              ±{c.uncertaintyMassG}
                             </td>
                             <td className="py-2 px-2 text-right">{c.estimatedPeakG}</td>
                             <td className="py-2 px-2 text-right">{c.compressionSafetyFactor}x</td>

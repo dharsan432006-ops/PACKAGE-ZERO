@@ -361,5 +361,80 @@ describe('PACKAGE-ZERO API Security, RBAC & End-to-End Workflow', () => {
     assert.equal(exportAuditRes.data.storageMode, 'EPHEMERAL_IN_MEMORY_APPEND_ONLY');
     assert.ok(Array.isArray(exportAuditRes.data.entries) && exportAuditRes.data.entries.length > 0);
   });
+
+  it('evaluates Engine 3 material-intelligence, enforces ADMIN passcode gating, rejects malformed JSON, and paginates /api/audit', async () => {
+    const deniedAdmin = await requestJson('/api/auth/session', {
+      method: 'POST',
+      body: { actorName: 'Unverified Claimant', roles: ['ADMIN'] },
+    });
+    assert.equal(deniedAdmin.status, 403);
+
+    const prevAdminCode = process.env.PZ_ADMIN_DEMO_CODE;
+    process.env.PZ_ADMIN_DEMO_CODE = 'TEST-ADMIN-CODE-2026';
+    try {
+      const wrongCode = await requestJson('/api/auth/session', {
+        method: 'POST',
+        body: { actorName: 'Wrong Passcode', roles: ['ADMIN'], adminDemoCode: 'wrong' },
+      });
+      assert.equal(wrongCode.status, 403);
+
+      const validAdmin = await requestJson('/api/auth/session', {
+        method: 'POST',
+        body: {
+          actorName: 'Authorized Admin',
+          roles: ['ADMIN', 'SUPERVISOR'],
+          adminDemoCode: 'TEST-ADMIN-CODE-2026',
+        },
+      });
+      assert.equal(validAdmin.status, 200);
+      const adminToken = validAdmin.data.token as string;
+      assert.ok(adminToken);
+
+      // Existing ADMIN bearer token can re-issue ADMIN session without re-sending code
+      const reissueAdmin = await requestJson('/api/auth/session', {
+        method: 'POST',
+        token: adminToken,
+        body: { actorName: 'Authorized Admin', roles: ['ADMIN'] },
+      });
+      assert.equal(reissueAdmin.status, 200);
+
+      // Engine 3 Material Intelligence
+      const intelRes = await requestJson('/api/engines/material-intelligence', {
+        method: 'POST',
+        token: adminToken,
+        body: { materialId: 'mat-pva-mcc', config: DEFAULT_PACKAGE_CONFIG },
+      });
+      assert.equal(intelRes.status, 200);
+      assert.equal(intelRes.data.intelligence.modelId, 'PZ-MATINTEL-2.0');
+      assert.ok(Array.isArray(intelRes.data.intelligence.compatibilityChecks));
+
+      // Malformed JSON -> 400
+      const malformedRes = await fetch(`${baseUrl}/api/engines/design-evaluate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: '{invalid-json',
+      });
+      assert.equal(malformedRes.status, 400);
+
+      // Paginated /api/audit
+      const pagedAudit = await requestJson('/api/audit?page=1&limit=2', { token: adminToken });
+      assert.equal(pagedAudit.status, 200);
+      assert.equal(pagedAudit.data.page, 1);
+      assert.equal(pagedAudit.data.limit, 2);
+      assert.ok(pagedAudit.data.logs.length <= 2);
+      assert.ok(pagedAudit.data.total >= 2);
+      assert.ok(pagedAudit.data.totalPages >= 1);
+    } finally {
+      if (prevAdminCode === undefined) {
+        delete process.env.PZ_ADMIN_DEMO_CODE;
+      } else {
+        process.env.PZ_ADMIN_DEMO_CODE = prevAdminCode;
+      }
+    }
+  });
 });
+
 

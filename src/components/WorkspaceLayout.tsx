@@ -62,6 +62,10 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
     switchWorkspaceMode,
     activeRoles,
     setActiveRoles,
+    roleSwitchError,
+    clearRoleSwitchError,
+    storageWarning,
+    dismissStorageWarning,
     actorName,
     disclosureLevel,
     setDisclosureLevel,
@@ -351,13 +355,18 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
                 <div className="mt-2 space-y-1">
                   {QUICK_ROLES.map((r) => {
                     const active = activeRoles.includes(r);
+                    const requiresSettingsPasscode = r === 'ADMIN' && !active;
                     return (
                       <button
                         key={r}
                         type="button"
                         onClick={() => {
-                          setActiveRoles([r]);
                           setRoleMenuOpen(false);
+                          if (requiresSettingsPasscode) {
+                            navigate('/settings');
+                          } else {
+                            void setActiveRoles([r]);
+                          }
                         }}
                         className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs transition-colors ${
                           active
@@ -366,7 +375,9 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
                         }`}
                       >
                         <span>{ROLE_METADATA[r].title.split(' / ')[0]}</span>
-                        <span className="font-mono text-[10px] text-[#5B6B86]">{r}</span>
+                        <span className="font-mono text-[10px] text-[#5B6B86]">
+                          {requiresSettingsPasscode ? 'ADMIN · CODE' : r}
+                        </span>
                       </button>
                     );
                   })}
@@ -525,6 +536,41 @@ export function WorkspaceLayout({ children }: { children: React.ReactNode }) {
               );
             })}
           </div>
+
+          {(storageWarning || roleSwitchError) && (
+            <div className="space-y-2 px-4 pt-4 md:px-6">
+              {storageWarning && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-[#991B1B]">
+                  <span>
+                    <strong className="font-mono">STORAGE RECOVERY: </strong>
+                    {storageWarning}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={dismissStorageWarning}
+                    className="rounded-lg border border-red-300 bg-white px-2.5 py-1 font-semibold text-[#991B1B] hover:bg-red-100"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
+              {roleSwitchError && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-[#B45309]">
+                  <span>
+                    <strong className="font-mono">ROLE AUTHORIZATION NOTICE: </strong>
+                    {roleSwitchError}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={clearRoleSwitchError}
+                    className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 font-semibold text-[#B45309] hover:bg-amber-100"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           <main className="min-w-0 flex-1 p-4 md:p-6">{children}</main>
         </div>

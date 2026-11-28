@@ -4,12 +4,14 @@ import {
   ArrowUpDown,
   BookOpen,
   Check,
+  Download,
   FlaskConical,
   GitCompare,
   Plus,
+  Save,
   Search,
 } from 'lucide-react';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -30,6 +32,7 @@ import type {
   DataOrigin,
   EpistemicCategory,
   MaterialCandidate,
+  MaterialIntelligenceResult,
   ModelValidationResponse,
 } from '../shared/types';
 
@@ -54,12 +57,15 @@ export function MaterialsPage() {
   const {
     can,
     apiFetch,
+    sessionReady,
     materials,
     addCustomMaterial,
     models,
     parameters,
     packageConfig,
     setPackageConfig,
+    validationRecords,
+    addValidationRecord,
     navigate,
   } = useWorkspace();
 
@@ -80,15 +86,25 @@ export function MaterialsPage() {
   const [newRate, setNewRate] = useState('0.035');
   const [newProvenance, setNewProvenance] = useState('');
 
+  // Engine 3 Material Intelligence state
+  const [intelResult, setIntelResult] = useState<MaterialIntelligenceResult | null>(null);
+  const [intelLoading, setIntelLoading] = useState(false);
+
   // Model Validation Lab state
   const [valDatasetName, setValDatasetName] = useState('Synthetic Arrhenius Decay Benchmark');
+  const [valDatasetVersion, setValDatasetVersion] = useState('PZ-VAL-2026.11');
   const [valModelId, setValModelId] = useState('PZ-KIN-ARRHENIUS-2.0');
   const [valOrigin, setValOrigin] = useState<DataOrigin>('SYNTHETIC_DEMO');
   const [valUnits, setValUnits] = useState('g');
+  const [valIndependentVar, setValIndependentVar] = useState('Time (min)');
+  const [valDependentVar, setValDependentVar] = useState('Remaining Mass (g)');
+  const [valMaxRmse, setValMaxRmse] = useState('3.0');
+  const [valMinR2, setValMinR2] = useState('0.95');
   const [valRows, setValRows] = useState<ValidationRowInput[]>(DEFAULT_SYNTHETIC_VALIDATION_ROWS);
   const [valResult, setValResult] = useState<ModelValidationResponse | null>(null);
   const [valError, setValError] = useState<string | null>(null);
   const [valLoading, setValLoading] = useState(false);
+  const [valSavedNotice, setValSavedNotice] = useState<string | null>(null);
 
   const canCost = can('cost:view');
   const canConfigure = can('design:configure');
@@ -122,6 +138,33 @@ export function MaterialsPage() {
 
   const selectedMaterial =
     materials.find((m) => m.id === selectedId) || filteredMaterials[0] || materials[0];
+
+  useEffect(() => {
+    if (!sessionReady || !selectedMaterial) return;
+    let cancelled = false;
+    setIntelLoading(true);
+    const customMats = materials.filter((m) => m.id.startsWith('mat-custom-'));
+    apiFetch<{ intelligence: MaterialIntelligenceResult }>('/api/engines/material-intelligence', {
+      method: 'POST',
+      body: JSON.stringify({
+        materialId: selectedMaterial.id,
+        config: packageConfig,
+        customMaterials: customMats.length > 0 ? customMats : undefined,
+      }),
+    })
+      .then((res) => {
+        if (!cancelled) setIntelResult(res.intelligence);
+      })
+      .catch(() => {
+        if (!cancelled) setIntelResult(null);
+      })
+      .finally(() => {
+        if (!cancelled) setIntelLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionReady, selectedMaterial?.id, packageConfig, materials, apiFetch]);
 
   const comparedMaterials = materials.filter((m) => compareIds.includes(m.id));
 
@@ -613,6 +656,75 @@ export function MaterialsPage() {
                     </div>
                   )}
                 </div>
+
+                {/* Engine 3: Material Intelligence & Compatibility Panel */}
+                <div className="border-t border-[#E4EEFD] pt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#172033]">
+                      Engine 3: Material Intelligence & Compatibility
+                    </span>
+                    {intelResult && (
+                      <span className="font-mono text-[10px] text-[#5B6B86]">
+                        {intelResult.modelId} v{intelResult.modelVersion}
+                      </span>
+                    )}
+                  </div>
+                  {intelLoading ? (
+                    <div className="mt-2 text-[11px] text-[#5B6B86]">
+                      Evaluating chemical & environmental compatibility...
+                    </div>
+                  ) : intelResult ? (
+                    <div className="mt-2 space-y-2.5 text-[11px]">
+                      <div className="rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-2.5">
+                        <div className="font-semibold text-[#172033]">
+                          Structural Role & Barrier Assessment
+                        </div>
+                        <p className="mt-0.5 text-[#5B6B86]">
+                          {intelResult.lifecycleStateAssessment.structuralRoleSuitability}
+                        </p>
+                        <p className="mt-1 text-[#5B6B86]">
+                          {intelResult.lifecycleStateAssessment.barrierSynergyNote}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-[#E4EEFD] bg-[#F2F7FF] p-2.5">
+                        <div className="flex items-center justify-between font-semibold text-[#172033]">
+                          <span>Modeled RUL Proxy (Non-Empirical)</span>
+                          <span className="font-mono text-[#1E3A9A]">
+                            ~{intelResult.modeledRulEstimate.estimatedHours} h
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-[#5B6B86]">
+                          Limiting factor: {intelResult.modeledRulEstimate.limitingFactor} ·{' '}
+                          {intelResult.modeledRulEstimate.confidenceLabel.replace(/_/g, ' ')}
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        {intelResult.compatibilityChecks.map((chk) => (
+                          <div
+                            key={chk.checkName}
+                            className="rounded-xl border border-[#E4EEFD] bg-white px-2.5 py-2"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-[#172033]">{chk.checkName}</span>
+                              <span
+                                className={`font-mono text-[10px] font-bold ${
+                                  chk.status === 'COMPATIBLE'
+                                    ? 'text-[#059669]'
+                                    : chk.status === 'INCOMPATIBLE'
+                                      ? 'text-[#DC2626]'
+                                      : 'text-[#D97706]'
+                                }`}
+                              >
+                                {chk.status}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-[#5B6B86]">{chk.detail}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
               </div>
             )}
           </div>
@@ -843,16 +955,19 @@ export function MaterialsPage() {
                 <tbody className="divide-y divide-[#E4EEFD]">
                   {parameters.map((param) => (
                     <tr key={param.id}>
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2.5 align-top">
                         <div className="font-semibold text-[#172033]">{param.name}</div>
                         <div className="font-mono text-[10px] text-[#1E3A9A]">
-                          {param.symbol} · {param.unit}
+                          {param.symbol} · {param.unit} · v{param.modelVersion} ({param.lastReviewedDate})
                         </div>
+                        {param.description && (
+                          <div className="mt-0.5 text-[11px] text-[#5B6B86]">{param.description}</div>
+                        )}
                       </td>
-                      <td className="px-3 py-2.5 text-right font-mono font-semibold tabular-nums text-[#172033]">
+                      <td className="px-3 py-2.5 text-right align-top font-mono font-semibold tabular-nums text-[#172033]">
                         {param.value === null ? 'UNKNOWN' : param.value}
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2.5 align-top">
                         <span
                           className={`inline-block rounded-lg border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
                             param.sourceType === 'EXPERIMENTALLY_MEASURED'
@@ -864,12 +979,19 @@ export function MaterialsPage() {
                         >
                           {param.sourceType}
                         </span>
+                        <div className="mt-1 font-mono text-[10px] text-[#5B6B86]">
+                          {param.evidenceMaturity.replace(/_/g, ' ')}
+                        </div>
                       </td>
-                      <td className="px-3 py-2.5 text-[11px] text-[#5B6B86]">
+                      <td className="px-3 py-2.5 align-top text-[11px] text-[#5B6B86]">
                         <div className="text-[#172033]">{param.uncertainty}</div>
                         <div>{param.assumptions}</div>
+                        <div className="mt-0.5 text-[10px] text-[#8A99B2]">
+                          Conditions: {param.applicabilityConditions} · Ref: {param.sourceReference}
+                          {param.urlOrDoi ? ` (${param.urlOrDoi})` : ''}
+                        </div>
                       </td>
-                      <td className="px-3 py-2.5 font-mono text-[10px] text-[#5B6B86]">
+                      <td className="px-3 py-2.5 align-top font-mono text-[10px] text-[#5B6B86]">
                         {param.appliesToModelIds.join(', ')}
                       </td>
                     </tr>
@@ -938,18 +1060,12 @@ export function MaterialsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-medium text-[#5B6B86]">Target Model</label>
-                  <select
-                    value={valModelId}
-                    onChange={(e) => setValModelId(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-[#D8E6FB] bg-white px-2.5 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
-                  >
-                    {models.map((m) => (
-                      <option key={m.modelId} value={m.modelId}>
-                        {m.modelId}
-                      </option>
-                    ))}
-                  </select>
+                  <label className="block font-medium text-[#5B6B86]">Dataset Version</label>
+                  <input
+                    value={valDatasetVersion}
+                    onChange={(e) => setValDatasetVersion(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
+                  />
                 </div>
                 <div>
                   <label className="block font-medium text-[#5B6B86]">Units</label>
@@ -958,6 +1074,57 @@ export function MaterialsPage() {
                     onChange={(e) => setValUnits(e.target.value)}
                     className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
                   />
+                </div>
+                <div>
+                  <label className="block font-medium text-[#5B6B86]">Independent Variable</label>
+                  <input
+                    value={valIndependentVar}
+                    onChange={(e) => setValIndependentVar(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 focus:border-[#1E3A9A] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-[#5B6B86]">Dependent Variable</label>
+                  <input
+                    value={valDependentVar}
+                    onChange={(e) => setValDependentVar(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 focus:border-[#1E3A9A] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-[#5B6B86]">Max RMSE Threshold</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={valMaxRmse}
+                    onChange={(e) => setValMaxRmse(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-medium text-[#5B6B86]">Min R² Threshold</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    max="1"
+                    value={valMinR2}
+                    onChange={(e) => setValMinR2(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#D8E6FB] px-2.5 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block font-medium text-[#5B6B86]">Target Model</label>
+                  <select
+                    value={valModelId}
+                    onChange={(e) => setValModelId(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-[#D8E6FB] bg-white px-2.5 py-1.5 font-mono focus:border-[#1E3A9A] focus:outline-none"
+                  >
+                    {models.map((m) => (
+                      <option key={m.modelId} value={m.modelId}>
+                        {m.modelId} — {m.modelName}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
@@ -1045,7 +1212,15 @@ export function MaterialsPage() {
                 onClick={async () => {
                   setValLoading(true);
                   setValError(null);
+                  setValSavedNotice(null);
                   try {
+                    const criteria: { maxRmse?: number; minR2?: number } = {};
+                    if (valMaxRmse.trim() && Number.isFinite(Number(valMaxRmse))) {
+                      criteria.maxRmse = Number(valMaxRmse);
+                    }
+                    if (valMinR2.trim() && Number.isFinite(Number(valMinR2))) {
+                      criteria.minR2 = Number(valMinR2);
+                    }
                     const data = await apiFetch<{ validation: ModelValidationResponse }>(
                       '/api/engines/validate-model',
                       {
@@ -1053,9 +1228,14 @@ export function MaterialsPage() {
                         body: JSON.stringify({
                           request: {
                             datasetName: valDatasetName,
+                            datasetVersion: valDatasetVersion,
                             modelId: valModelId,
                             dataOrigin: valOrigin,
                             units: valUnits,
+                            independentVariable: valIndependentVar,
+                            dependentVariable: valDependentVar,
+                            validationCriteria:
+                              Object.keys(criteria).length > 0 ? criteria : undefined,
                             points: valRows.map((r) => ({
                               label: r.label,
                               referenceValue: Number(r.referenceValue),
@@ -1082,7 +1262,102 @@ export function MaterialsPage() {
             <div className="space-y-5 xl:col-span-7">
               {valResult ? (
                 <>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="pz-card flex flex-wrap items-center justify-between gap-3 p-4 text-xs">
+                    <div>
+                      <div className="font-mono text-[11px] font-semibold text-[#5B6B86]">
+                        {valResult.modelId}@{valResult.modelVersion} · {valResult.datasetName} (
+                        {valResult.datasetVersion}) · {valResult.independentVariable} →{' '}
+                        {valResult.dependentVariable}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <span
+                          className={`rounded-lg border px-2 py-0.5 font-mono text-[11px] font-bold ${
+                            valResult.validationOutcome === 'CRITERIA_MET_LITERATURE_OR_LAB'
+                              ? 'border-emerald-200 bg-emerald-50 text-[#059669]'
+                              : valResult.validationOutcome === 'CRITERIA_FAILED'
+                                ? 'border-red-200 bg-red-50 text-[#DC2626]'
+                                : 'border-amber-200 bg-amber-50 text-[#D97706]'
+                          }`}
+                        >
+                          {valResult.validationOutcome}
+                        </span>
+                        <span className="font-mono text-[11px] text-[#5B6B86]">
+                          Origin: {valResult.dataOrigin}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          addValidationRecord(valResult);
+                          setValSavedNotice('Saved validation run to workspace persistence.');
+                        }}
+                        className="flex items-center gap-1 rounded-xl bg-[#1E3A9A] px-3 py-1.5 font-semibold text-white hover:bg-[#172E7D]"
+                      >
+                        <Save className="h-3.5 w-3.5" />
+                        Save Run
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const blob = new Blob([JSON.stringify(valResult, null, 2)], {
+                            type: 'application/json',
+                          });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `validation-${valResult.modelId}-${Date.now()}.json`;
+                          document.body.appendChild(a);
+                          a.click();
+                          document.body.removeChild(a);
+                          URL.revokeObjectURL(url);
+                        }}
+                        className="flex items-center gap-1 rounded-xl border border-[#D8E6FB] bg-white px-2.5 py-1.5 font-semibold text-[#172033] hover:border-[#1E3A9A]"
+                      >
+                        <Download className="h-3.5 w-3.5" /> JSON
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const csvRows = [
+                            ['Point', 'Reference', 'Predicted', 'Residual', 'AbsError', 'PctError'],
+                            ...valResult.points.map((pt) => [
+                              pt.label,
+                              String(pt.referenceValue),
+                              String(pt.predictedValue),
+                              String(pt.residual),
+                              String(pt.absError),
+                              pt.pctError === null ? 'N/A' : String(pt.pctError),
+                            ]),
+                          ];
+                          const csv = csvRows
+                            .map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(','))
+                            .join('\n');
+                          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `validation-${valResult.modelId}-${Date.now()}.csv`;
+                          document.body.appendChild(a);
+                          a.click();
+                          document.body.removeChild(a);
+                          URL.revokeObjectURL(url);
+                        }}
+                        className="flex items-center gap-1 rounded-xl border border-[#D8E6FB] bg-white px-2.5 py-1.5 font-semibold text-[#172033] hover:border-[#1E3A9A]"
+                      >
+                        <Download className="h-3.5 w-3.5" /> CSV
+                      </button>
+                    </div>
+                  </div>
+
+                  {valSavedNotice && (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-[#059669]">
+                      {valSavedNotice}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                     <div className="pz-card p-3.5">
                       <div className="text-[11px] text-[#5B6B86]">MAE ({valResult.units})</div>
                       <div className="mt-1 font-mono text-lg font-bold text-[#172033] tabular-nums">
@@ -1096,6 +1371,12 @@ export function MaterialsPage() {
                       </div>
                     </div>
                     <div className="pz-card p-3.5">
+                      <div className="text-[11px] text-[#5B6B86]">Bias ({valResult.units})</div>
+                      <div className="mt-1 font-mono text-lg font-bold text-[#D97706] tabular-nums">
+                        {valResult.metrics.bias}
+                      </div>
+                    </div>
+                    <div className="pz-card p-3.5">
                       <div className="text-[11px] text-[#5B6B86]">MAPE</div>
                       <div className="mt-1 font-mono text-lg font-bold text-[#4C9AFF] tabular-nums">
                         {valResult.metrics.mapePct === null ? 'N/A' : `${valResult.metrics.mapePct}%`}
@@ -1106,6 +1387,42 @@ export function MaterialsPage() {
                       <div className="mt-1 font-mono text-lg font-bold text-[#059669] tabular-nums">
                         {valResult.metrics.r2 === null ? 'Omitted' : valResult.metrics.r2}
                       </div>
+                    </div>
+                  </div>
+
+                  {/* Residual Distribution Summary */}
+                  <div className="pz-card grid grid-cols-2 gap-3 p-3.5 font-mono text-[11px] tabular-nums sm:grid-cols-5">
+                    <div>
+                      <span className="block font-sans text-[10px] text-[#5B6B86]">Min Residual</span>
+                      <span className="font-semibold text-[#172033]">
+                        {valResult.metrics.minResidual ?? '—'} {valResult.units}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block font-sans text-[10px] text-[#5B6B86]">Median Residual</span>
+                      <span className="font-semibold text-[#172033]">
+                        {valResult.metrics.medianResidual ?? '—'} {valResult.units}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block font-sans text-[10px] text-[#5B6B86]">Max Residual</span>
+                      <span className="font-semibold text-[#172033]">
+                        {valResult.metrics.maxResidual ?? '—'} {valResult.units}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block font-sans text-[10px] text-[#5B6B86]">Residual SD</span>
+                      <span className="font-semibold text-[#172033]">
+                        {valResult.metrics.stdDevResidual ?? '—'} {valResult.units}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block font-sans text-[10px] text-[#5B6B86]">Mean 95% CI</span>
+                      <span className="font-semibold text-[#1E3A9A]">
+                        {valResult.metrics.meanResidualCi95
+                          ? `[${valResult.metrics.meanResidualCi95[0]}, ${valResult.metrics.meanResidualCi95[1]}]`
+                          : 'N < 3'}
+                      </span>
                     </div>
                   </div>
 
@@ -1197,12 +1514,44 @@ export function MaterialsPage() {
                         <li key={i}>{n}</li>
                       ))}
                     </ul>
+                    <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] text-[#5B6B86]">
+                      <strong className="text-[#B45309]">Epistemic Disclaimer:</strong>{' '}
+                      {valResult.epistemicDisclaimer}
+                    </div>
                   </div>
                 </>
               ) : (
                 <div className="rounded-2xl border border-dashed border-[#D8E6FB] bg-white p-8 text-center text-xs text-[#5B6B86]">
                   Configure a dataset on the left and click <strong>Compute Error Metrics & Residuals</strong>{' '}
-                  to inspect MAE, RMSE, MAPE, guarded R², and residual scatter diagnostics.
+                  to inspect MAE, RMSE, Bias, MAPE, guarded R², residual CI, and scatter diagnostics.
+                </div>
+              )}
+
+              {validationRecords.length > 0 && (
+                <div className="pz-card p-4 text-xs">
+                  <div className="font-display text-sm font-bold text-[#172033]">
+                    Saved Workspace Validation Runs ({validationRecords.length})
+                  </div>
+                  <div className="mt-2 divide-y divide-[#E4EEFD]">
+                    {validationRecords.map((rec, i) => (
+                      <button
+                        key={rec.id || `${rec.modelId}-${i}`}
+                        type="button"
+                        onClick={() => setValResult(rec)}
+                        className="flex w-full items-center justify-between gap-2 py-2 text-left hover:bg-[#F2F7FF] px-2 rounded-lg"
+                      >
+                        <div>
+                          <span className="font-semibold text-[#172033]">{rec.datasetName}</span>{' '}
+                          <span className="font-mono text-[10px] text-[#5B6B86]">
+                            ({rec.modelId} · {rec.dataOrigin})
+                          </span>
+                        </div>
+                        <div className="font-mono text-[11px] text-[#1E3A9A]">
+                          RMSE {rec.metrics.rmse} · {rec.validationOutcome}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

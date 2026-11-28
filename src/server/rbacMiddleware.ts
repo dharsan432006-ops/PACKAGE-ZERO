@@ -12,6 +12,14 @@ export const VALID_ROLES = new Set<UserRole>([
   'ADMIN',
 ]);
 
+export const SELF_SERVICE_DEMO_ROLES = new Set<UserRole>([
+  'RESEARCHER',
+  'ENGINEER',
+  'LAB_OPERATOR',
+  'SUPERVISOR',
+  'INDUSTRIAL_ANALYST',
+]);
+
 // Server-only HMAC key (never exposed to browser)
 const SERVER_HMAC_SECRET =
   process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16
@@ -28,7 +36,8 @@ export interface VerifiedSessionIdentity {
 export interface AuditStorageProvider {
   readonly storageMode: 'EPHEMERAL_IN_MEMORY_APPEND_ONLY' | 'PERSISTENT_EXTERNAL';
   append(entry: Omit<AuditLogEntry, 'id' | 'eventId' | 'timestamp' | 'source'>): AuditLogEntry;
-  list(limit?: number): AuditLogEntry[];
+  list(limit?: number, offset?: number): AuditLogEntry[];
+  count(): number;
   exportJson(): string;
 }
 
@@ -70,8 +79,14 @@ export class InMemoryAuditStorageProvider implements AuditStorageProvider {
     return full;
   }
 
-  list(limit = 250): AuditLogEntry[] {
-    return this.entries.slice(0, Math.max(1, limit));
+  list(limit = 250, offset = 0): AuditLogEntry[] {
+    const safeOffset = Math.max(0, offset);
+    const safeLimit = Math.max(1, limit);
+    return this.entries.slice(safeOffset, safeOffset + safeLimit);
+  }
+
+  count(): number {
+    return this.entries.length;
   }
 
   exportJson(): string {
@@ -109,8 +124,29 @@ export function recordServerAudit(
   });
 }
 
-export function getServerAuditLogs(limit = 250): AuditLogEntry[] {
-  return defaultAuditProvider.list(limit);
+export function getServerAuditLogs(limit = 250, offset = 0): AuditLogEntry[] {
+  return defaultAuditProvider.list(limit, offset);
+}
+
+export function getServerAuditPage(page = 1, limit = 50): {
+  logs: AuditLogEntry[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+} {
+  const safeLimit = Math.max(1, Math.min(250, Math.floor(limit)));
+  const total = defaultAuditProvider.count();
+  const totalPages = Math.max(1, Math.ceil(total / safeLimit));
+  const safePage = Math.max(1, Math.min(totalPages, Math.floor(page)));
+  const offset = (safePage - 1) * safeLimit;
+  return {
+    logs: defaultAuditProvider.list(safeLimit, offset),
+    page: safePage,
+    limit: safeLimit,
+    total,
+    totalPages,
+  };
 }
 
 export function exportServerAuditJson(): string {
@@ -135,6 +171,23 @@ export function validateRolesStrict(inputRoles: unknown): {
     roles: Array.from(new Set(normalized as UserRole[])),
     invalidRoles: [],
   };
+}
+
+export function canAuthorizeAdminSession(req: Request, adminDemoCode?: unknown): boolean {
+  const existingIdentity = getRequestIdentity(req);
+  if (existingIdentity && hasPermission(existingIdentity.roles, 'admin:manage_roles')) {
+    return true;
+  }
+  const expectedCode = process.env.PZ_ADMIN_DEMO_CODE?.trim();
+  if (!expectedCode || typeof adminDemoCode !== 'string' || adminDemoCode.trim().length === 0) {
+    return false;
+  }
+  const providedBuf = Buffer.from(adminDemoCode.trim(), 'utf8');
+  const expectedBuf = Buffer.from(expectedCode, 'utf8');
+  if (providedBuf.length !== expectedBuf.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(providedBuf, expectedBuf);
 }
 
 export function sanitizeRoles(inputRoles: unknown): UserRole[] {
